@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.29d', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.29e', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.29d', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.29e', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -7862,7 +7862,7 @@ function doDismantle(id, later){
     const x = defScope(defItems()).find(y=>y.kind==='dev' && y.r.id===r.id);
     const s = (r.defTrack||{}).dev||{}; const inv = state.inventory.find(i=>i.id===(s.locInv||r.defInvId));
     if(inv){ addMove(inv.id, -1, 'teardown', ref); if(r.imei) inv.imeis = (inv.imeis||[]).filter(i=>i!==r.imei); }
-    if(x) setDefTrack(r, x, {st:'dis', disAt:at, disBy:by});
+    if(x) setDefTrack(r, x, {st:'dis', disAt:at, disBy:by, prevSt:x.st});
   }
   const prev = r.disParts || {ok:[], bad:[]};
   r.disParts = {at:prev.at||at, by:prev.by||by, ok:[...(prev.ok||[]), ...kept], bad:[...(prev.bad||[]), ...bad.filter(b=>!(prev.bad||[]).some(p=>p.code===b.code))]};
@@ -7872,13 +7872,64 @@ function doDismantle(id, later){
   closeModal();
   if(disQueue.length) openDismantleForm(disQueue.shift(), false); else render();
 }
+let defFrom = '', defTo = '';
+function defDay(iso){ return String(iso||'').slice(0,10); }
+function defInRange(x){ const d = defDay(x.since); return (!defFrom || d>=defFrom) && (!defTo || d<=defTo); }
+function defRangeKey(){
+  if(!defFrom && !defTo) return 'all';
+  const n = new Date(), m = (y,mo)=>new Date(y,mo,1), f = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if(defFrom===f(m(n.getFullYear(),n.getMonth())) && defTo===f(new Date(n.getFullYear(),n.getMonth()+1,0))) return 'month';
+  if(defFrom===f(m(n.getFullYear(),n.getMonth()-1)) && defTo===f(new Date(n.getFullYear(),n.getMonth(),0))) return 'last';
+  return '';
+}
+function setDefRange(k){
+  const n = new Date(), f = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if(k==='month'){ defFrom = f(new Date(n.getFullYear(),n.getMonth(),1)); defTo = f(new Date(n.getFullYear(),n.getMonth()+1,0)); }
+  else if(k==='last'){ defFrom = f(new Date(n.getFullYear(),n.getMonth()-1,1)); defTo = f(new Date(n.getFullYear(),n.getMonth(),0)); }
+  else { defFrom = ''; defTo = ''; }
+  defSel.clear(); render();
+}
+// admin: undo a dismantle done by mistake — the device goes back to the defective list as it was, the working parts leave the stock, the broken parts leave the account
+function undoDismantle(id){
+  if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
+  const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  const s = (r.defTrack||{}).dev||{}; if(s.st!=='dis') return;
+  const dp = r.disParts || {ok:[], bad:[]};
+  const moved = (dp.bad||[]).filter(b=>{ const st = (((r.defTrack||{}).p||{})['dp:'+b.code]||{}).st; return st && st!=='held' && st!=='kept'; });
+  if(moved.length){ alert(TT(`ما يصير التراجع: القطعة العاطلة «${moved.map(b=>b.name).join('، ')}» انرسلت أو وصلت المخزن. رجّعها أول.`, `Cannot undo: the broken part (${moved.map(b=>b.name).join(', ')}) was already sent or received.`)); return; }
+  // the working parts must still be in the branch stock
+  const need = {}; (dp.ok||[]).forEach(k=>{ need[k.code] = (need[k.code]||0)+1; });
+  const rows = [], short = [];
+  for(const code of Object.keys(need)){
+    const row = state.inventory.find(p=>p.branchId===r.branchId && !p.defective && normCode(p.code||'')===normCode(code));
+    if(!row || (Number(row.qty)||0) < need[code]) short.push(`${row?row.name:code} (${TT('المتوفر','available')}: ${row?row.qty:0})`); else rows.push([row, need[code]]);
+  }
+  if(short.length){ alert(TT(`ما يصير التراجع: هذي القطع انصرفت من مخزن الفرع:\n${short.join('\n')}`, `Cannot undo: these parts already left the branch stock:\n${short.join('\n')}`)); return; }
+  const back = s.prevSt || 'held';
+  if(!confirm(TT(`التراجع عن تفكيك ${deviceLabel(r)} · ${r.imei||''}؟\n• الجهاز يرجع للأجهزة العاطلة بحالة «${defStLabel(back)}»\n• ${rows.reduce((a,x)=>a+x[1],0)} قطعة شغالة تنشال من مخزن ${branchName(r.branchId)}\n• ${(dp.bad||[]).length} قطعة عاطلة تنشال من الذمة`, `Undo the dismantle of ${deviceLabel(r)}?`))) return;
+  const ref = 'defundo:'+r.id;
+  rows.forEach(([row,n])=>addMove(row.id, -n, 'teardown_undo', ref));
+  let inv = state.inventory.find(i=>i.id===(s.locInv||r.defInvId));
+  if(!inv){ inv = ensureDefectiveItem(back==='recv' ? MAIN_WH_ID : r.branchId, r.deviceBrand, r.deviceModel); }
+  addMove(inv.id, 1, 'teardown_undo', ref);
+  if(r.imei) inv.imeis = [...(inv.imeis||[]).filter(i=>i!==r.imei), r.imei];
+  const tr = JSON.parse(JSON.stringify(r.defTrack||{}));
+  const dev = Object.assign({}, tr.dev||{}, {st:back, undoAt:new Date().toISOString(), undoBy:currentActorName()});
+  if(inv.id!==r.defInvId) dev.locInv = inv.id;
+  delete dev.disAt; delete dev.disBy; delete dev.prevSt; tr.dev = dev;
+  if(tr.p) (dp.bad||[]).forEach(b=>{ delete tr.p['dp:'+b.code]; });
+  r.defTrack = tr; delete r.disParts; r.updatedAt = new Date().toISOString();
+  saveRepairs(); saveStockMoves(); saveInventory();
+  logAudit('def_dismantle_undo', authRole, currentActorName(), `${TT('تراجع عن تفكيك جهاز عاطل','Dismantle undone')}: ${r.imei||''} (${r.jobNo||''}) — ${TT('رجع','back to')} ${defStLabel(back)}`);
+  render();
+}
 function defReconRows(){
-  const items = defItems();
+  const items = defItems().filter(defInRange);
   const ids = authRole==='branch' ? [state.authBranchId] : state.branches.map(b=>b.id);
   return ids.map(id=>{
     const mine = items.filter(x=>x.r.branchId===id);
     const c = (kind, st)=> mine.filter(x=>x.kind===kind && (!st || st.includes(x.st))).length;
-    const swaps = (state.repairs||[]).filter(r=>r.branchId===id && r.status!==CANCELLED_STATUS && String(r.createdAt||'')>=DEF_START && isSwapRepair(r) && swapResolved(r) && !isRefundSwap(r)).length;
+    const swaps = (state.repairs||[]).filter(r=>r.branchId===id && r.status!==CANCELLED_STATUS && String(r.createdAt||'')>=DEF_START && isSwapRepair(r) && swapResolved(r) && !isRefundSwap(r) && defInRange({since:r.swapDate||r.updatedAt||r.createdAt})).length;
     return {id, name:branchName(id), keep:branchKeepsDef(id),
       parts:c('part'), pHeld:c('part',['held']), pSent:c('part',['sent']), pDone:c('part',['recv','kept']),
       swaps, devs:c('dev'), dHeld:c('dev',['held']), dSent:c('dev',['sent']), dDone:c('dev',['recv','kept']), dDis:c('dev',['dis']),
@@ -8123,7 +8174,8 @@ function defNavCount(){
   }catch(e){ return 0; }
 }
 function renderDefects(){
-  const E = rdEsc, all = defScope(defItems());
+  const E = rdEsc, allTime = defScope(defItems()), all = allTime.filter(defInRange);
+  const oldHeld = (defFrom ? allTime.filter(x=>x.st==='held' && defDay(x.since) < defFrom) : []);
   const groups = {open:['held','sent'], held:['held'], sent:['sent'], done:['recv','kept'], dis:['dis'], all:null};
   const list = all.filter(x=>!groups[defFilter] || groups[defFilter].includes(x.st)).sort((a,b)=>String(a.since).localeCompare(String(b.since)));
   const cnt = st=> all.filter(x=>x.st===st).length;
@@ -8133,6 +8185,14 @@ function renderDefects(){
   const shown = list.slice(0, 400);
   const canSend = ['branch','admin'].includes(authRole), canRecv = ['warehouse','admin'].includes(authRole);
   return `
+  <div class="panel" style="padding:10px 14px;"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <b style="font-size:13px;">📅 ${TT('الفترة','Period')}</b>
+    ${[['all',TT('الكل','All')],['month',TT('هذا الشهر','This month')],['last',TT('الشهر الماضي','Last month')]].map(o=>`<button class="btn btn-sm ${defRangeKey()===o[0]?'btn-primary':''}" onclick="setDefRange('${o[0]}')">${o[1]}</button>`).join('')}
+    <span style="font-size:12.5px;color:var(--muted);margin-inline-start:6px;">${TT('من','From')}</span><input type="date" value="${defFrom}" onchange="defFrom=this.value;defSel.clear();render()" style="width:auto">
+    <span style="font-size:12.5px;color:var(--muted);">${TT('إلى','To')}</span><input type="date" value="${defTo}" onchange="defTo=this.value;defSel.clear();render()" style="width:auto">
+    <span style="font-size:11.5px;color:var(--muted);">${TT('حسب تاريخ تبديل القطعة / السواب','by the date the part / SWAP was replaced')}</span>
+  </div>
+  ${oldHeld.length?`<div onclick="defFrom='';defTo='';defFilter='held';defSel.clear();render()" style="margin-top:8px;cursor:pointer;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;border-radius:10px;padding:8px 12px;font-size:13px;">⚠️ ${TT(`أكو <b>${oldHeld.length}</b> قطعة/جهاز بذمة الفروع من قبل هذي الفترة وما انرسلت — اضغط هنا حتى تشوفها`, `<b>${oldHeld.length}</b> items owed by branches from before this period were never sent — click to see them`)}</div>`:''}</div>
   <div class="panel"><div class="panel-head"><h3>♻️ ${TT('ذمم العاطل','Defective returns')}</h3>
     <span style="font-size:12px;color:var(--muted);">${TT('من','From')} ${fmtISODate(DEF_START)} · ${TT('كل قطعة تتبدل وكل جهاز سواب يبقى بذمة الفرع لحد ما يوصل المخزن الرئيسي (بغداد)','every replaced part and SWAP device is owed by the branch until it reaches the main warehouse (Baghdad)')}</span></div>
     <div class="appr-grid">${tile(cnt('held'),TT('بذمة الفروع','Owed by branches'),'#dc2626','held')}${tile(cnt('sent'),TT('بالطريق للمخزن','On the way'),'#d97706','sent')}${tile(cnt('recv')+cnt('kept'),TT('مستلم / محفوظ','Received / kept'),'#16a34a','done')}${tile(cnt('dis'),TT('أجهزة تفككت','Devices dismantled'),'#64748b','dis')}${tile(all.filter(x=>x.st==='held'&&defDays(x)>7).length,TT('متأخر أكثر من 7 أيام','Over 7 days'),'#7f1d1d','held')}</div>
@@ -8151,7 +8211,7 @@ function renderDefects(){
       <button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="dismantleDefDevices()">🔩 ${TT('تفكيك الأجهزة المؤشرة','Dismantle ticked devices')}</button>
     </div></div>
     <div class="table-wrap"><table><thead><tr><th><input type="checkbox" onchange="defToggleAll(this.checked)"></th><th>${TT('النوع','Type')}</th><th>${TT('القطعة / الجهاز','Part / device')}</th><th>${T('colCode')} / IMEI</th><th>${TT('الجوب','Job')}</th><th>${T('branchLabel')}</th><th>${TT('من','Since')}</th><th>${TT('الحالة','Status')}</th></tr></thead><tbody>
-    ${shown.length?shown.map(x=>{ const d = defDays(x); return `<tr><td><input type="checkbox" class="def-chk" data-k="${E(x.key)}" ${defSel.has(x.key)?'checked':''} onchange="defToggle(this.dataset.k,this.checked)"></td><td>${x.kind==='dev'?'📱 '+TT('جهاز','Device'):'🔩 '+TT('قطعة','Part')}</td><td>${E(x.name)}</td><td class="mono">${E(x.code)}</td><td class="mono"><a href="#" onclick="event.preventDefault();openRepairModal('${x.r.id}')">${E(x.r.jobNo||'')}</a></td><td>${E(branchName(x.r.branchId))}</td><td>${fmtDate(x.since)}${x.st==='held'?` <span style="color:${d>7?'#dc2626':'var(--muted)'};font-size:11px">(${d} ${TT('يوم','d')})</span>`:''}</td><td>${defStBadge(x.st)}${x.s.batch?`<div class="mono" style="font-size:10.5px;color:var(--muted)">${E(x.s.batch)}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&!x.r.disParts&&(authRole==='admin'||authRole==='warehouse')?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="disQueue=[];openDismantleForm('${x.r.id}', true)">🔩 ${TT('سجّل قطع التفكيك','Record dismantled parts')}</button></div>`:''}${x.kind==='dev'&&x.r.disParts?`<div style="font-size:11px;color:var(--muted);margin-top:3px;">${TT('للمخزن','To stock')}: ${(x.r.disParts.ok||[]).length} · ${TT('عاطلة','Broken')}: ${(x.r.disParts.bad||[]).length}</div>`:''}</td></tr>`; }).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">${TT('ماكو شي هنا 👍','Nothing here 👍')}</td></tr>`}
+    ${shown.length?shown.map(x=>{ const d = defDays(x); return `<tr><td><input type="checkbox" class="def-chk" data-k="${E(x.key)}" ${defSel.has(x.key)?'checked':''} onchange="defToggle(this.dataset.k,this.checked)"></td><td>${x.kind==='dev'?'📱 '+TT('جهاز','Device'):'🔩 '+TT('قطعة','Part')}</td><td>${E(x.name)}</td><td class="mono">${E(x.code)}</td><td class="mono"><a href="#" onclick="event.preventDefault();openRepairModal('${x.r.id}')">${E(x.r.jobNo||'')}</a></td><td>${E(branchName(x.r.branchId))}</td><td>${fmtDate(x.since)}${x.st==='held'?` <span style="color:${d>7?'#dc2626':'var(--muted)'};font-size:11px">(${d} ${TT('يوم','d')})</span>`:''}</td><td>${defStBadge(x.st)}${x.s.batch?`<div class="mono" style="font-size:10.5px;color:var(--muted)">${E(x.s.batch)}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&!x.r.disParts&&(authRole==='admin'||authRole==='warehouse')?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="disQueue=[];openDismantleForm('${x.r.id}', true)">🔩 ${TT('سجّل قطع التفكيك','Record dismantled parts')}</button></div>`:''}${x.kind==='dev'&&x.r.disParts?`<div style="font-size:11px;color:var(--muted);margin-top:3px;">${TT('للمخزن','To stock')}: ${(x.r.disParts.ok||[]).length} · ${TT('عاطلة','Broken')}: ${(x.r.disParts.bad||[]).length}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&authRole==='admin'?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#64748b;color:#334155;" onclick="undoDismantle('${x.r.id}')">↩️ ${TT('تراجع عن التفكيك','Undo dismantle')}</button></div>`:''}</td></tr>`; }).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">${TT('ماكو شي هنا 👍','Nothing here 👍')}</td></tr>`}
     </tbody></table></div>${list.length>shown.length?`<p style="font-size:12px;color:var(--muted)">${TT('معروض','Showing')} ${shown.length} ${TT('من','of')} ${list.length}</p>`:''}</div>
   ${renderNewDevicesPanel()}
   ${recon.length?`<div class="panel"><div class="panel-head"><h3>⚖️ ${TT('المطابقة','Reconciliation')}</h3><span style="font-size:12px;color:var(--muted)">${TT('الفرق لازم يكون صفر لمن كلشي يوصل','The gap should be zero once everything arrives')}</span></div>
