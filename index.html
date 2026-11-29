@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.29e', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.29f', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.29e', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.29f', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -7890,6 +7890,24 @@ function setDefRange(k){
   defSel.clear(); render();
 }
 // admin: undo a dismantle done by mistake — the device goes back to the defective list as it was, the working parts leave the stock, the broken parts leave the account
+// admin: a defective item sent / received by mistake goes back to «owed by the branch» as before it was sent
+function defBackToBranch(key){
+  if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
+  const x = defItems().find(y=>y.key===key); if(!x || !['sent','recv'].includes(x.st)) return;
+  const r = x.r;
+  if(!confirm(TT(`إرجاع «${x.name}» لذمة ${branchName(r.branchId)}؟\nترجع حالته «بذمة الفرع» مثل ما چان قبل الإرسال${x.kind==='dev'&&x.st==='recv'?'، والجهاز يرجع لمخزن عاطل الفرع':''}.`, `Return "${x.name}" to ${branchName(r.branchId)}? It becomes "owed by the branch" as before it was sent.`))) return;
+  let moved = false;
+  const s = Object.assign({}, x.s);
+  ['sentAt','sentBy','batch','recvAt','recvBy'].forEach(k=>delete s[k]);
+  s.st = 'held'; s.backAt = new Date().toISOString(); s.backBy = currentActorName();
+  if(x.kind==='dev' && x.st==='recv'){ const dst = moveDefDevice(r, r.branchId, 'def_back', 'defback:'+r.id); s.locInv = dst.id; moved = true; }
+  const tr = JSON.parse(JSON.stringify(r.defTrack||{}));
+  if(x.kind==='part'){ tr.p = tr.p||{}; tr.p[x.invId] = s; } else tr.dev = s;
+  r.defTrack = tr; r.updatedAt = new Date().toISOString();
+  saveRepairs(); if(moved){ saveStockMoves(); saveInventory(); }
+  logAudit('def_back', authRole, currentActorName(), `${TT('إرجاع عاطل لذمة الفرع','Defective returned to branch')}: ${x.code} (${r.jobNo||''}) — ${branchName(r.branchId)}`);
+  render();
+}
 function undoDismantle(id){
   if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
@@ -8211,7 +8229,7 @@ function renderDefects(){
       <button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="dismantleDefDevices()">🔩 ${TT('تفكيك الأجهزة المؤشرة','Dismantle ticked devices')}</button>
     </div></div>
     <div class="table-wrap"><table><thead><tr><th><input type="checkbox" onchange="defToggleAll(this.checked)"></th><th>${TT('النوع','Type')}</th><th>${TT('القطعة / الجهاز','Part / device')}</th><th>${T('colCode')} / IMEI</th><th>${TT('الجوب','Job')}</th><th>${T('branchLabel')}</th><th>${TT('من','Since')}</th><th>${TT('الحالة','Status')}</th></tr></thead><tbody>
-    ${shown.length?shown.map(x=>{ const d = defDays(x); return `<tr><td><input type="checkbox" class="def-chk" data-k="${E(x.key)}" ${defSel.has(x.key)?'checked':''} onchange="defToggle(this.dataset.k,this.checked)"></td><td>${x.kind==='dev'?'📱 '+TT('جهاز','Device'):'🔩 '+TT('قطعة','Part')}</td><td>${E(x.name)}</td><td class="mono">${E(x.code)}</td><td class="mono"><a href="#" onclick="event.preventDefault();openRepairModal('${x.r.id}')">${E(x.r.jobNo||'')}</a></td><td>${E(branchName(x.r.branchId))}</td><td>${fmtDate(x.since)}${x.st==='held'?` <span style="color:${d>7?'#dc2626':'var(--muted)'};font-size:11px">(${d} ${TT('يوم','d')})</span>`:''}</td><td>${defStBadge(x.st)}${x.s.batch?`<div class="mono" style="font-size:10.5px;color:var(--muted)">${E(x.s.batch)}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&!x.r.disParts&&(authRole==='admin'||authRole==='warehouse')?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="disQueue=[];openDismantleForm('${x.r.id}', true)">🔩 ${TT('سجّل قطع التفكيك','Record dismantled parts')}</button></div>`:''}${x.kind==='dev'&&x.r.disParts?`<div style="font-size:11px;color:var(--muted);margin-top:3px;">${TT('للمخزن','To stock')}: ${(x.r.disParts.ok||[]).length} · ${TT('عاطلة','Broken')}: ${(x.r.disParts.bad||[]).length}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&authRole==='admin'?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#64748b;color:#334155;" onclick="undoDismantle('${x.r.id}')">↩️ ${TT('تراجع عن التفكيك','Undo dismantle')}</button></div>`:''}</td></tr>`; }).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">${TT('ماكو شي هنا 👍','Nothing here 👍')}</td></tr>`}
+    ${shown.length?shown.map(x=>{ const d = defDays(x); return `<tr><td><input type="checkbox" class="def-chk" data-k="${E(x.key)}" ${defSel.has(x.key)?'checked':''} onchange="defToggle(this.dataset.k,this.checked)"></td><td>${x.kind==='dev'?'📱 '+TT('جهاز','Device'):'🔩 '+TT('قطعة','Part')}</td><td>${E(x.name)}</td><td class="mono">${E(x.code)}</td><td class="mono"><a href="#" onclick="event.preventDefault();openRepairModal('${x.r.id}')">${E(x.r.jobNo||'')}</a></td><td>${E(branchName(x.r.branchId))}</td><td>${fmtDate(x.since)}${x.st==='held'?` <span style="color:${d>7?'#dc2626':'var(--muted)'};font-size:11px">(${d} ${TT('يوم','d')})</span>`:''}</td><td>${defStBadge(x.st)}${x.s.batch?`<div class="mono" style="font-size:10.5px;color:var(--muted)">${E(x.s.batch)}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&!x.r.disParts&&(authRole==='admin'||authRole==='warehouse')?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="disQueue=[];openDismantleForm('${x.r.id}', true)">🔩 ${TT('سجّل قطع التفكيك','Record dismantled parts')}</button></div>`:''}${x.kind==='dev'&&x.r.disParts?`<div style="font-size:11px;color:var(--muted);margin-top:3px;">${TT('للمخزن','To stock')}: ${(x.r.disParts.ok||[]).length} · ${TT('عاطلة','Broken')}: ${(x.r.disParts.bad||[]).length}</div>`:''}${['sent','recv'].includes(x.st)&&authRole==='admin'?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#64748b;color:#334155;" onclick="defBackToBranch('${E(x.key)}')">↩️ ${TT('إرجاع لذمة الفرع','Back to branch')}</button></div>`:''}${x.kind==='dev'&&x.st==='dis'&&authRole==='admin'?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#64748b;color:#334155;" onclick="undoDismantle('${x.r.id}')">↩️ ${TT('تراجع عن التفكيك','Undo dismantle')}</button></div>`:''}</td></tr>`; }).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">${TT('ماكو شي هنا 👍','Nothing here 👍')}</td></tr>`}
     </tbody></table></div>${list.length>shown.length?`<p style="font-size:12px;color:var(--muted)">${TT('معروض','Showing')} ${shown.length} ${TT('من','of')} ${list.length}</p>`:''}</div>
   ${renderNewDevicesPanel()}
   ${recon.length?`<div class="panel"><div class="panel-head"><h3>⚖️ ${TT('المطابقة','Reconciliation')}</h3><span style="font-size:12px;color:var(--muted)">${TT('الفرق لازم يكون صفر لمن كلشي يوصل','The gap should be zero once everything arrives')}</span></div>
