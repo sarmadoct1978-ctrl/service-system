@@ -565,6 +565,10 @@ tbody tr:hover{background:var(--paper);}
 #syncBar .sb{border-radius:12px;padding:10px 14px;font-size:13px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.16);line-height:1.6;}
 #syncBar .sb-warn{background:#fff7e0;color:#6b4700;border:1px solid #f2c46b;}
 #syncBar .sb-err{background:#fde8e8;color:#8f1d1d;border:1px solid #f3a5a5;}
+.cc-acts-td{width:300px;min-width:250px;}
+.cc-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;}
+.cc-acts .btn{margin:0;white-space:nowrap;}
+.cc-tbl td{vertical-align:top;}
 .bell-btn{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#444;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .bell-btn svg{width:19px;height:19px;}
 .bell-btn:hover{background:var(--paper);}
@@ -870,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.28', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.29', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1018,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.28', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.29', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -1534,7 +1538,7 @@ function renderInner(){
       navBtn('transfers',T('navTransfers'),'transfer',pendingIncomingTransfers),
       navBtn('invoices',T('navInvoices'),'invoices'),
       navBtn('accounts',TT('الحسابات','Accounts'),'receipt'),
-      navBtn('callcenter',T('navCallCenter'),'phone',readyCount),
+      navBtn('callcenter',TT('متابعة الاتصالات','Call follow-up'),'phone',ccBranchList().length),
       navBtn('defects',TT('العاطل والتفكيك','Defective & teardown'),'box',defNavCount()),
       navBtn('reports',T('navReports'),'reports'),
     ].join('');
@@ -1560,7 +1564,7 @@ function renderInner(){
     reports:[T('reportsTitle'),T('reportsSub')],
     branches:[T('branchesTitle'),T('branchesSub')],
     audit:[T('auditTitle'),T('auditSub')],
-    callcenter:(authRole==='callcenter'||authRole==='admin') ? [TT('متابعة الزبائن','Customer follow-up'),TT('قوائم الزبائن اللي يحتاجون اتصال، وسجل المكالمات على كل جهاز','Customers to call and the call log on every job')] : [T('callCenterTitle'),T('callCenterSub')],
+    callcenter:(authRole==='callcenter'||authRole==='admin') ? [TT('متابعة الزبائن','Customer follow-up'),TT('قوائم الزبائن اللي يحتاجون اتصال، وسجل المكالمات على كل جهاز','Customers to call and the call log on every job')] : [TT('متابعة الاتصالات','Call follow-up'),TT('أجهزة فرعك اللي تحتاج اتصال بالزبون، وشنو سوى الكول سنتر وياها','Your jobs that need a customer call, and what the call centre did')],
     transfers:[T('transfersTitle'),T('transfersSub')],
     items:[TT('الأصناف (قطع الغيار)','Items (spare parts)'),TT('القائمة الرئيسية لقطع الغيار: الكود والموديل والسعر والرصيد بكل مكان','Master list of spare parts: code, model, price and stock per location')],
     stockcount:[TT('الجرد','Stock count'),TT('جرد قطع الغيار للمخزن الرئيسي وكل فرع','Spare parts count for the main warehouse and each branch')],
@@ -4177,7 +4181,14 @@ const CC_QUEUES = {
 let ccTab = 'due', ccSearch = '';
 function ccLabel(o){ return o ? (lang==='ar'?o.ar:o.en) : ''; }
 function ccLastCall(r){ const c = r.calls||[]; return c.length ? c[c.length-1] : null; }
-function ccNotifiedSince(r){ const since = new Date(stageSince(r)).getTime(); return (r.calls||[]).some(c=>c.result==='notified' && new Date(c.at).getTime()>=since-60000); }
+// when the job became ready: the start of its last run of «finished / waiting for pickup» entries (calls add entries with the same status)
+function ccReadySince(r){
+  const h = Array.isArray(r.statusHistory) ? r.statusHistory : [];
+  let at = '';
+  for(let i=h.length-1;i>=0;i--){ if(h[i].s===ST.DONE || h[i].s===ST.READY) at = h[i].at; else break; }
+  return at || stageSince(r);
+}
+function ccNotifiedSince(r){ const since = new Date((r.status===ST.DONE||r.status===ST.READY) ? ccReadySince(r) : stageSince(r)).getTime(); return (r.calls||[]).some(c=>c.result==='notified' && new Date(c.at).getTime()>=since-60000); }
 function ccQueue(kind){ if(kind==='all') return ccQueueBase('all'); const set = new Set(ccQueueBase(kind)); return ccQueueBase('all').filter(r=>!r.ccClosed && set.has(r)).sort((a,b)=>new Date(a.ccNextAt||a.createdAt)-new Date(b.ccNextAt||b.createdAt)); }
 // the call-centre menu badge: every job in the action lists (each job counted once); «after delivery» follow-up is not counted
 function ccNavCount(){ const s = new Set(); ['due','notify','quote','rejwait','late','pickup'].forEach(k=>ccQueue(k).forEach(r=>s.add(r.id))); return s.size; }
@@ -4186,7 +4197,7 @@ function ccQueueBase(kind){
   const open = all.filter(r=>!isClosedStatus(r.status));
   let l = [];
   if(kind==='due') l = all.filter(r=>r.ccNextAt && new Date(r.ccNextAt).getTime()<=now+ (day - (now % day)) && (!isClosedStatus(r.status) || r.status===ST.DELIV));
-  else if(kind==='notify') l = open.filter(r=>r.status===ST.DONE && !ccNotifiedSince(r));
+  else if(kind==='notify') l = open.filter(r=>(r.status===ST.DONE || r.status===ST.READY) && !ccNotifiedSince(r));
   else if(kind==='quote') l = open.filter(ccQuoteCallable);
   else if(kind==='rejwait') l = open.filter(r=>pendingReason(r)==='quote' && (ccRejectOpen(r) || r.discReq));
   else if(kind==='late') l = open.filter(r=>(now-new Date(r.createdAt).getTime())/day > 7);
@@ -4241,17 +4252,17 @@ function renderCCFollowUp(){
     </div>
     <div class="toolbar" style="flex-wrap:wrap;gap:6px;">${tabs}</div>
     <div class="toolbar"><input id="ccSearch" placeholder="${TT('ابحث برقم الجوب أو اسم الزبون أو الرقم أو IMEI…','Search job no., customer, phone or IMEI…')}" value="${invAttr(ccSearch)}" style="flex:1;"></div>
-    <div class="panel">
-      <table>
-        <thead><tr><th>${T('jobCardNo')}</th><th>${T('receiptCustomer')}</th><th>${T('receiptPhone')}</th><th>${T('colDevice')}</th><th>${T('colBranch')}</th><th>${TT('الحالة','Status')}</th><th>${TT('آخر مكالمة','Last call')}</th><th></th></tr></thead>
+    <div class="panel" style="overflow-x:auto;">
+      <table class="cc-tbl">
+        <thead><tr><th>${T('jobCardNo')}</th><th>${T('receiptCustomer')}</th><th>${T('receiptPhone')}</th><th>${T('colDevice')}</th><th>${T('colBranch')}</th><th>${TT('الحالة','Status')}</th><th>${TT('آخر مكالمة','Last call')}</th><th>${TT('إجراءات','Actions')}</th></tr></thead>
         <tbody>${shown.length ? shown.map(r=>{ const lc = ccLastCall(r); const res = lc ? CC_RESULTS[lc.result] : null;
           return `<tr style="cursor:pointer" onclick="openCCJob('${r.id}')">
             <td class="mono">${rdEsc(r.jobNo||'-')}</td><td>${rdEsc(r.customerName||'')}</td><td class="mono">${rdEsc(r.phone||'-')}</td>
             <td>${rdEsc(deviceLabel(r))}</td><td>${rdEsc(branchName(r.branchId))}</td>
             <td><span class="status-badge">${rdEsc(r.status)}</span>${isOutWarranty(r)?`<div style="font-size:11.5px;margin-top:3px;">${ccQuoteText(r)}</div>`:''} <span style="font-size:11.5px;color:var(--muted)">${daysSince(r.createdAt)} ${T('daysLabel')}</span>${r.ccClosed?`<div style="font-size:11px;color:#dc2626">✕ ${TT('الاتصال ملغي','Call cancelled')}${r.ccClosed.note?' · '+rdEsc(r.ccClosed.note):''}</div>`:''}</td>
             <td><div style="display:flex;align-items:flex-start;gap:6px;">${ccCountLight(r)}<div>${lc?`<span class="status-badge" style="background:#fff;border:1px solid ${res?res.c:'#ccc'};color:${res?res.c:'inherit'}">${ccLabel(res)}</span><div style="font-size:11px;color:var(--muted)">${fmtDateTime(lc.at)}${r.ccNextAt?` · ${TT('متابعة','next')}: ${fmtDate(r.ccNextAt)}`:''}</div>`:`<span style="color:var(--muted);font-size:12px">${TT('ما انتصل بعد','Not called yet')}</span>`}</div></div>${ccLastNoteHtml(r)}</td>
-            <td onclick="event.stopPropagation()" style="white-space:nowrap">${r.phone?`<a class="btn btn-sm" href="tel:${rdEsc(r.phone)}">📞</a> <a class="btn btn-sm" href="${waLink(r.phone, `${TT('مرحباً','Hello')} ${r.customerName||''}، ${TT('معك مركز صيانة الميدان بخصوص جهازك','this is Al-Maidan service centre about your device')} ${deviceLabel(r)} (${r.jobNo||''}).`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
-              ${ccQuoteBtns(r)}<button class="btn btn-sm btn-primary" onclick="openCallLog('${r.id}')">${TT('تسجيل مكالمة','Log call')}</button> <button class="btn btn-sm" title="${TT('إضافة ملاحظة على الجوب','Add a note to this job')}" onclick="openCCNote('${r.id}')">📝 ${TT('ملاحظة','Note')}</button>${authRole==='admin'?(r.ccClosed?` <button class="btn btn-sm" title="${TT('رجّع الاتصال لقوائم المتابعة','Put the call back in the follow-up lists')}" onclick="restoreCCFollow('${r.id}')">↩ ${TT('إرجاع','Restore')}</button>`:` <button class="btn btn-sm btn-danger" title="${TT('إلغاء الاتصال المعلق لهذا الجوب','Cancel the pending call for this job')}" onclick="cancelCCFollow('${r.id}')">✕ ${TT('إلغاء الاتصال','Cancel call')}</button>`):''}</td></tr>`; }).join('')
+            <td onclick="event.stopPropagation()" class="cc-acts-td"><div class="cc-acts">${r.phone?`<a class="btn btn-sm" href="tel:${rdEsc(r.phone)}">📞</a> <a class="btn btn-sm" href="${waLink(r.phone, `${TT('مرحباً','Hello')} ${r.customerName||''}، ${TT('معك مركز صيانة الميدان بخصوص جهازك','this is Al-Maidan service centre about your device')} ${deviceLabel(r)} (${r.jobNo||''}).`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+              ${ccQuoteBtns(r)}<button class="btn btn-sm btn-primary" onclick="openCallLog('${r.id}')">${TT('تسجيل مكالمة','Log call')}</button> <button class="btn btn-sm" title="${TT('إضافة ملاحظة على الجوب','Add a note to this job')}" onclick="openCCNote('${r.id}')">📝 ${TT('ملاحظة','Note')}</button>${authRole==='admin'?(r.ccClosed?` <button class="btn btn-sm" title="${TT('رجّع الاتصال لقوائم المتابعة','Put the call back in the follow-up lists')}" onclick="restoreCCFollow('${r.id}')">↩ ${TT('إرجاع','Restore')}</button>`:` <button class="btn btn-sm btn-danger" title="${TT('إلغاء الاتصال المعلق لهذا الجوب','Cancel the pending call for this job')}" onclick="cancelCCFollow('${r.id}')">✕ ${TT('إلغاء الاتصال','Cancel call')}</button>`):''}</div></td></tr>`; }).join('')
           : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">${TT('ماكو زبائن بهذي القائمة 👍','Nobody in this list 👍')}</td></tr>`}</tbody>
       </table>
       ${list.length>300?`<p style="font-size:12px;color:var(--muted);">${TT('يعرض أول 300 – استخدم البحث.','Showing the first 300 – use search.')}</p>`:''}
@@ -4520,51 +4531,61 @@ function exportCallLog(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[TT('الوقت','Time'),TT('الموظف','Agent'),T('jobCardNo'),T('receiptCustomer'),T('receiptPhone'),T('colBranch'),TT('النتيجة','Result'),TT('ملاحظة','Note'),TT('متابعة','Follow-up')], ...rows]), 'Calls');
   XLSX.writeFile(wb, `call-log-${new Date().toISOString().slice(0,10)}.xlsx`);
 }
-function renderCallCenter(){
-  const list = visibleRepairs()
-    .filter(r=>r.status==='انتظار استلام الزبون')
+// the branch sees what the call centre did with its customers (read only: the call centre finds the jobs by itself)
+function ccBranchList(){
+  return visibleRepairs().filter(r=>!isClosedStatus(r.status) && !r.ccClosed &&
+      (r.status===ST.DONE || r.status===ST.READY || (typeof ccQuoteCallable==='function' && ccQuoteCallable(r))))
     .sort((a,b)=>new Date(a.updatedAt||a.createdAt)-new Date(b.updatedAt||b.createdAt));
+}
+let ccBrFilter = 'all';
+function renderCallCenter(){
+  const all = ccBranchList();
+  const notCalled = all.filter(r=>!(r.calls||[]).length), noAns = all.filter(r=>{ const lc = ccLastCall(r); return lc && lc.result==='no_answer'; }),
+        notified = all.filter(r=>ccNotifiedSince(r)), quote = all.filter(r=>ccQuoteCallable(r));
+  const F = {all:[TT('الكل','All'),all,'#475569'], notcalled:[TT('ما انتصل بعد','Not called yet'),notCalled,'#64748b'], notified:[TT('انبلغ الزبون','Customer notified'),notified,'#1d4ed8'],
+             noans:[TT('ما رد','No answer'),noAns,'#b45309'], quote:[TT('بانتظار موافقة السعر','Waiting for price approval'),quote,'#7c3aed']};
+  if(!F[ccBrFilter]) ccBrFilter = 'all';
+  const list = F[ccBrFilter][1];
+  const chips = Object.keys(F).map(k=>`<button class="btn btn-sm ${ccBrFilter===k?'btn-primary':''}" style="${ccBrFilter===k?'':`border-color:${F[k][2]};color:${F[k][2]}`}" onclick="ccBrFilter='${k}';render()">${F[k][0]} <b>${F[k][1].length}</b></button>`).join('');
   return `
-    <div class="toolbar">
-      <div class="callcenter-count">${T('callCenterCount')}: <strong>${list.length}</strong></div>
-      <div style="flex:1;"></div>
-      <input type="file" id="importCallCenterInput" accept=".xlsx,.xls" style="display:none" onchange="importCallCenterExcel(event)">
-      <button class="btn" onclick="document.getElementById('importCallCenterInput').click()">${icon('receipt')} ${T('importExcel')}</button>
-      <button class="btn" onclick="exportCallCenterExcel()">${icon('receipt')} ${T('exportExcel')}</button>
-      ${list.length?`<button class="btn btn-primary" id="sendAllToCallCenterBtn">${icon('print')} ${T('sendAllToCallCenter')}</button>`:''}
+    <div class="panel" style="padding:12px 16px;font-size:13px;color:var(--muted);line-height:1.7;">
+      ℹ️ ${TT('هنا تشوف أجهزة فرعك اللي تحتاج اتصال بالزبون وشنو سوى الكول سنتر وياها. الكول سنتر يشوفها تلقائياً حسب حالة الجوب — ما تحتاج تبعثله شي. حدّث الحالة (مكتملة / انتظار استلام / السعر) وهو يتابع.','Your branch jobs that need a customer call, and what the call centre did. The call centre sees them automatically from the job status — nothing to send.')}
     </div>
-    <div class="panel">
+    <div class="toolbar" style="flex-wrap:wrap;gap:6px;">${chips}<span style="flex:1"></span>
+      <button class="btn btn-sm" onclick="exportCallCenterExcel()">${icon('receipt')} ${T('exportExcel')}</button></div>
+    <div class="panel" style="overflow-x:auto;">
       <table>
-        <thead><tr><th>${T('colDevice')}</th><th>${T('receiptCustomer')}</th><th>${T('receiptPhone')}</th><th>${T('colBranch')}</th><th>${T('callCenterWaitingDays')}</th><th>${T('callCenterStatus')}</th><th></th></tr></thead>
+        <thead><tr><th>${T('jobCardNo')}</th><th>${T('colDevice')}</th><th>${T('receiptCustomer')}</th><th>${T('receiptPhone')}</th>${state.currentBranch==='all'?`<th>${T('colBranch')}</th>`:''}<th>${TT('الحالة','Status')}</th><th>${TT('الاتصالات','Calls')}</th></tr></thead>
         <tbody>
-          ${list.length?list.map(r=>{
-            const days = daysSince(r.updatedAt||r.createdAt);
-            const msg = `${T('callCenterMsgIntro')}\n${T('receiptCustomer')}: ${r.customerName}\n${T('receiptPhone')}: ${r.phone||'-'}\n${T('colDevice')}: ${deviceLabel(r)}\n${T('jobNoLabel')}: ${r.jobNo||'-'}\n${T('colBranch')}: ${branchName(r.branchId)}`;
-            return `
-            <tr>
-              <td>${deviceLabel(r)}</td>
-              <td>${r.customerName}</td>
-              <td class="mono">${r.phone||'-'}</td>
-              <td>${branchName(r.branchId)}</td>
-              <td>${days>3?`<span class="status-badge badge-warranty-out">${days} ${T('daysLabel')}</span>`:`${days} ${T('daysLabel')}`}</td>
-              <td>${r.calledAt?`<span class="status-badge badge-warranty-in">${T('callCenterCalled')}</span>`:`<span class="status-badge">${T('callCenterNotCalled')}</span>`}${r.callNote?`<div style="font-size:11px;color:var(--muted);margin-top:3px;">${r.callNote}</div>`:''}</td>
-              <td><a class="btn btn-sm" href="${waLink(CALL_CENTER_PHONE, msg)}" target="_blank" rel="noopener">${icon('print')} ${T('sendToCallCenter')}</a></td>
-            </tr>
-          `;}).join(''):`<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);">${T('callCenterEmpty')}</td></tr>`}
+          ${list.length?list.map(r=>{ const lc = ccLastCall(r); const res = lc ? CC_RESULTS[lc.result] : null; const days = daysSince(ccReadySince(r));
+            return `<tr style="cursor:pointer" onclick="ccBranchHistory('${r.id}')">
+              <td class="mono">${rdEsc(r.jobNo||'-')}</td><td>${rdEsc(deviceLabel(r))}</td><td>${rdEsc(r.customerName||'')}</td><td class="mono">${rdEsc(r.phone||'-')}</td>
+              ${state.currentBranch==='all'?`<td>${rdEsc(branchName(r.branchId))}</td>`:''}
+              <td><span class="status-badge">${rdEsc(r.status)}</span>${isOutWarranty(r)&&ccQuoteCallable(r)?`<div style="font-size:11.5px;margin-top:3px;">${ccQuoteText(r)}</div>`:''}<div style="font-size:11.5px;color:${days>3?'#dc2626':'var(--muted)'};margin-top:2px;">${days} ${T('daysLabel')}</div></td>
+              <td><div style="display:flex;align-items:flex-start;gap:6px;">${ccCountLight(r)}<div>${lc?`<span class="status-badge" style="background:#fff;border:1px solid ${res?res.c:'#ccc'};color:${res?res.c:'inherit'}">${ccLabel(res)}</span><div style="font-size:11px;color:var(--muted)">${fmtDateTime(lc.at)} · ${rdEsc(lc.by||'')}${r.ccNextAt?` · ${TT('متابعة','next')}: ${fmtDate(r.ccNextAt)}`:''}</div>${lc.note?`<div style="font-size:11.5px;margin-top:2px;">${rdEsc(lc.note)}</div>`:''}`:`<span style="color:var(--muted);font-size:12px">${TT('ما انتصل بعد','Not called yet')}</span>`}</div></div>${ccLastNoteHtml(r)}</td>
+            </tr>`; }).join(''):`<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);">${TT('ماكو أجهزة بهذي القائمة 👍','Nothing in this list 👍')}</td></tr>`}
         </tbody>
       </table>
-    </div>
-  `;
+    </div>`;
+}
+function ccBranchHistory(id){
+  const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  const calls = (r.calls||[]).slice().reverse(), notes = (r.ccNotes||[]).slice().reverse();
+  showModal(`
+    <div style="display:flex;align-items:center;gap:10px;"><h3 style="margin:0;flex:1;">📞 ${rdEsc(r.jobNo||'-')} · ${rdEsc(r.customerName||'')}</h3><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 12px;">${rdEsc(deviceLabel(r))} · ${rdEsc(r.phone||'')} · ${rdEsc(r.status)}</p>
+    <h4 style="margin:8px 0;">${TT('المكالمات','Calls')} (${calls.length})</h4>
+    ${calls.length?`<table class="appr-tbl"><tbody>${calls.map(c=>`<tr><td style="white-space:nowrap">${fmtDateTime(c.at)}</td><td><b style="color:${(CC_RESULTS[c.result]||{}).c||'inherit'}">${ccLabel(CC_RESULTS[c.result])}</b>${c.amount?` · ${money(c.amount)}`:''}${c.note?`<div style="font-size:12px;">${rdEsc(c.note)}</div>`:''}</td><td style="font-size:12px;color:var(--muted)">${rdEsc(c.by||'')}</td></tr>`).join('')}</tbody></table>`:`<p style="color:var(--muted);font-size:13px;">${TT('ما انتصل بعد','Not called yet')}</p>`}
+    ${notes.length?`<h4 style="margin:14px 0 8px;">📝 ${TT('الملاحظات','Notes')}</h4>${notes.map(n=>`<div style="font-size:12.5px;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;margin-bottom:6px;">${rdEsc(n.text)}<div style="color:var(--muted);font-size:11px;">${rdEsc(n.by||'')}${n.at?' · '+fmtDateTime(n.at):''}</div></div>`).join('')}`:''}
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">${TT('سكّر','Close')}</button></div>`);
 }
 function exportCallCenterExcel(){
   if(typeof XLSX === 'undefined'){ alert(lang==='ar'?'تعذّر تحميل مكتبة التصدير، تحقق من الاتصال بالإنترنت.':'Could not load the export library, check your internet connection.'); return; }
-  const list = visibleRepairs()
-    .filter(r=>r.status==='انتظار استلام الزبون')
-    .sort((a,b)=>new Date(a.updatedAt||a.createdAt)-new Date(b.updatedAt||b.createdAt));
+  const list = ccBranchList();
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([
-    [T('jobCardNo'), T('deviceBrand'), T('xlModel'), T('receiptCustomer'), T('receiptPhone'), T('colBranch'), T('callCenterWaitingDays'), T('callCenterCalledCol'), T('callCenterNoteCol')],
-    ...list.map(r=>[r.jobNo||'', r.deviceBrand||'', r.deviceModel, r.customerName, r.phone||'', branchName(r.branchId), daysSince(r.updatedAt||r.createdAt), r.calledAt?T('yes'):T('no'), r.callNote||''])
+    [T('jobCardNo'), T('deviceBrand'), T('xlModel'), T('receiptCustomer'), T('receiptPhone'), T('colBranch'), TT('الحالة','Status'), T('callCenterWaitingDays'), TT('عدد الاتصالات','Calls'), TT('آخر نتيجة','Last result'), TT('وقت آخر اتصال','Last call at'), T('callCenterNoteCol')],
+    ...list.map(r=>{ const lc = ccLastCall(r); return [r.jobNo||'', r.deviceBrand||'', r.deviceModel, r.customerName, r.phone||'', branchName(r.branchId), r.status, daysSince(ccReadySince(r)), (r.calls||[]).length, lc?ccLabel(CC_RESULTS[lc.result]):'', lc?fmtDateTime(lc.at):'', (lc&&lc.note)||r.callNote||'']; })
   ]);
   XLSX.utils.book_append_sheet(wb, ws, T('navCallCenter'));
   const dateStamp = new Date().toISOString().slice(0,10);
