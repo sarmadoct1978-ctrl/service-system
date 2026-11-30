@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.29f', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.30', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -978,7 +978,7 @@ const STR = {
     auditTransferRequested:'طلب تحويل قطعة', auditTransferApproved:'الموافقة على تحويل وإرساله', auditTransferRejected:'رفض طلب تحويل',
     auditTransferReceived:'تأكيد استلام تحويل', auditTransferCancelled:'إلغاء طلب تحويل',
     transferStatusPending:'بانتظار الموافقة', transferStatusInTransit:'في الطريق', transferStatusReceived:'تم الاستلام',
-    transferStatusRejected:'مرفوض', transferStatusCancelled:'ملغى',
+    transferStatusRejected:'مرفوض', transferStatusCancelled:'ملغى', transferStatusRefused:'رفض الاستلام',
     requestNewTransfer:'طلب تحويل جديد — ابحث عن قطعة بفرع آخر', transferSearchPh:'ابحث بالاسم أو الكود...',
     requestBtn:'طلب', noSearchResults:'لا توجد نتائج مطابقة بالفروع الأخرى',
     incomingRequestsTitle:'طلبات واردة تحتاج موافقتك', requestedByBranch:'الفرع الطالب', approveBtn:'موافقة', rejectBtn:'رفض',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.29f', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.30', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -1126,7 +1126,7 @@ const STR = {
     auditTransferRequested:'Transfer requested', auditTransferApproved:'Transfer approved and sent', auditTransferRejected:'Transfer request rejected',
     auditTransferReceived:'Transfer receipt confirmed', auditTransferCancelled:'Transfer request cancelled',
     transferStatusPending:'Awaiting approval', transferStatusInTransit:'In transit', transferStatusReceived:'Received',
-    transferStatusRejected:'Rejected', transferStatusCancelled:'Cancelled',
+    transferStatusRejected:'Rejected', transferStatusCancelled:'Cancelled', transferStatusRefused:'Receipt refused',
     requestNewTransfer:'Request a transfer — search for a part at another branch', transferSearchPh:'Search by name or code...',
     requestBtn:'Request', noSearchResults:'No matching results at other branches',
     incomingRequestsTitle:'Incoming requests needing your approval', requestedByBranch:'Requesting branch', approveBtn:'Approve', rejectBtn:'Reject',
@@ -2832,6 +2832,7 @@ function transferStatusBadge(t){
     received: ['badge-warranty-in', T('transferStatusReceived')],
     rejected: ['badge-warranty-out', T('transferStatusRejected')],
     cancelled: ['badge-warranty-out', T('transferStatusCancelled')],
+    refused: ['badge-warranty-out', T('transferStatusRefused')],
   };
   const [cls, label] = map[t.status] || ['', t.status];
   return `<span class="status-badge ${cls}">${label}</span>`;
@@ -2853,10 +2854,31 @@ function renderTransfers(){
     .sort((a,b)=>new Date(a.requestedAt)-new Date(b.requestedAt));
 
   const all = [...state.transfers]
-    .filter(t=>authRole==='admin' || authRole==='warehouse' || (myBranchId && (t.toBranchId===myBranchId || t.fromBranchId===myBranchId)))
+    .filter(t=>authRole==='admin' || authRole==='warehouse' || (myBranchId && (t.toBranchId===myBranchId || t.fromBranchId===myBranchId || t.forwardTo===myBranchId)))
     .sort((a,b)=>new Date(b.requestedAt)-new Date(a.requestedAt));
 
+  // what is on its way to this account: it is added to its stock only when the account confirms receipt
+  const myLoc = authRole==='branch' ? myBranchId : authRole==='warehouse' ? MAIN_WH_ID : null;
+  const onWay = state.transfers.filter(t=>t.status==='in_transit' && (authRole==='admin' || t.toBranchId===myLoc))
+    .sort((a,b)=>new Date(a.sentAt||a.requestedAt)-new Date(b.sentAt||b.requestedAt));
+  const viaMain = myBranchId ? state.transfers.filter(t=>t.kind==='return' && t.forwardTo===myBranchId && ['pending','in_transit'].includes(t.status)) : [];
+  const E = rdEsc;
+  const onWayPanel = (onWay.length || viaMain.length) ? `<div class="panel" style="border:2px solid #6366f1;">
+      <div class="panel-head"><h3>🚚 ${authRole==='admin'?TT('قطع بالطريق (ما انستلمت بعد)','Parts in transit (not received yet)'):TT('بالطريق إليك','On the way to you')} <span class="status-badge badge-branch">${onWay.length+viaMain.length}</span></h3></div>
+      <p style="font-size:12.5px;color:var(--muted);margin:-8px 0 10px;">${authRole==='admin'?TT('القطعة تنحسب على المستلم بس لما هو يأكد الاستلام. لحد ذاك تبقى بالطريق والنقص على المرسل.','A part counts for the receiver only once they confirm. Until then it stays in transit and the shortage stays with the sender.'):TT('القطعة ما تنضاف لمخزنك إلا لما تأكد إنها وصلتك فعلاً. إذا ما وصلت، اضغط «ما وصلت» وترجع للمرسل.','A part is added to your stock only when you confirm it really arrived. If it did not, press «Not received» and it goes back to the sender.')}</p>
+      <table><thead><tr><th>${T('colPartName')}</th><th>${T('colUsedQty')}</th><th>${T('fromBranchCol')}</th>${authRole==='admin'?`<th>${T('toBranchCol')}</th>`:''}<th>${TT('انبعثت','Sent')}</th><th></th></tr></thead><tbody>
+      ${onWay.map(t=>`<tr>
+        <td>${E(t.name)} <span class="mono" style="color:var(--muted);">(${E(t.code)})</span>${t.jobNo?`<div style="font-size:11px;color:var(--muted);">${T('jobCardNo')}: ${E(t.jobNo)}</div>`:''}</td>
+        <td class="mono">${t.qty}</td><td>${E(locName(t.fromBranchId))}</td>${authRole==='admin'?`<td>${E(locName(t.toBranchId))}</td>`:''}
+        <td style="font-size:12px;">${fmtDate(t.sentAt||t.requestedAt)}${t.sentBy?`<div style="color:var(--muted)">${E(t.sentBy)}</div>`:''}<div style="color:${daysSince(t.sentAt||t.requestedAt)>3?'#dc2626':'var(--muted)'}">${daysSince(t.sentAt||t.requestedAt)} ${T('daysLabel')}</div></td>
+        <td style="white-space:nowrap;">${canReceiveTransfer(t)?`<button class="btn btn-sm btn-primary" onclick="confirmReceiptTransfer('${t.id}')">${icon('check')} ${T('confirmReceiptBtn')}</button> <button class="btn btn-sm btn-danger" onclick="refuseTransferReceipt('${t.id}')">✕ ${TT('ما وصلت','Not received')}</button>`:''}</td></tr>`).join('')}
+      ${viaMain.map(t=>`<tr style="opacity:.85">
+        <td>${E(t.name)} <span class="mono" style="color:var(--muted);">(${E(t.code)})</span><div style="font-size:11.5px;color:#b45309;">↩️ ${TT(`من ${locName(t.fromBranchId)} عن طريق المخزن الرئيسي — يوصلك لما المخزن يبعثه`, `From ${locName(t.fromBranchId)} via the main warehouse — it reaches you once the warehouse sends it`)}</div></td>
+        <td class="mono">${t.qty}</td><td>${E(locName(t.fromBranchId))}</td>${authRole==='admin'?`<td>${E(locName(t.toBranchId))}</td>`:''}
+        <td style="font-size:12px;">${fmtDate(t.requestedAt)}</td><td>${transferStatusBadge(t)}</td></tr>`).join('')}
+      </tbody></table></div>` : '';
   return `
+    ${onWayPanel}
     <div class="panel">
       <div class="panel-head"><h3>${authRole==='branch'?T('requestFromMainTitle'):authRole==='warehouse'?T('directTransferTitle'):T('requestNewTransfer')}</h3></div>
       ${authRole==='branch'?`<p style="font-size:12.5px;color:var(--muted);margin:-8px 0 10px;">${T('branchRequestHint')}</p>`:''}
@@ -2918,7 +2940,7 @@ function renderTransfers(){
                 <td class="mono" style="font-size:12px;">${t.jobNo||'-'}</td>
                 <td>${transferStatusBadge(t)}${t.direct?` <span class="status-badge badge-branch">${T('directLabel')}</span>`:''}</td>
                 <td>
-                  ${t.status==='in_transit' && canReceiveTransfer(t) ? `<button class="btn btn-sm btn-primary" onclick="confirmReceiptTransfer('${t.id}')">${icon('check')} ${T('confirmReceiptBtn')}</button>` : ''}
+                  ${t.status==='in_transit' && canReceiveTransfer(t) ? `<button class="btn btn-sm btn-primary" onclick="confirmReceiptTransfer('${t.id}')">${icon('check')} ${T('confirmReceiptBtn')}</button> <button class="btn btn-sm btn-danger" onclick="refuseTransferReceipt('${t.id}')">✕ ${TT('ما وصلت','Not received')}</button>` : ''}${t.status==='refused'&&t.refuseReason?`<div style="font-size:11px;color:#b91c1c;">${rdEsc(t.refuseReason)}</div>`:''}
                   ${t.status==='pending' && (authRole==='admin' || authRole==='warehouse' || t.toBranchId===myBranchId || (t.kind==='return' && t.fromBranchId===myBranchId)) ? `<button class="btn btn-sm btn-danger" onclick="cancelTransferRequest('${t.id}')">${icon('del')} ${T('cancelBtn')}</button>` : ''}
                   ${authRole==='admin' ? `<button class="btn btn-sm" style="color:var(--red,#ef4444);border-color:var(--red,#ef4444)" title="${TT('مسح التحويل وإرجاع الكمية للمرسل','Delete transfer and return the quantity to the sender')}" onclick="deleteTransfer('${t.id}')">${icon('del')} ${TT('مسح','Delete')}</button>` : ''}
                 </td>
@@ -8401,7 +8423,7 @@ function renderInventory(){
 }
 const MOVE_LABELS = {
   legacy:['استخدام قديم بجوب','Legacy job use'], job_use:['صرف لجوب','Used in job'], job_return:['رجوع من جوب','Returned from job'],
-  transfer_out:['تحويل صادر','Transfer out'], transfer_in:['تحويل وارد','Transfer in'], issue:['صرف','Issued'], adjust:['تعديل يدوي','Manual adjust'],
+  transfer_out:['تحويل صادر','Transfer out'], transfer_in:['تحويل وارد','Transfer in'], transfer_back:['رجوع تحويل (رفض الاستلام)','Transfer returned (refused)'], issue:['صرف','Issued'], adjust:['تعديل يدوي','Manual adjust'],
   count:['جرد / تصحيح','Count correction'], count_edit:['تعديل جرد معتمد','Approved count edited'], transfer_delete:['مسح تحويل (إرجاع للمرسل)','Transfer deleted (back to sender)'], restore:['استرجاع نسخة احتياطية','Backup restored'], reset:['تصفير الكميات (المدير)','Quantities reset (admin)'], add:['إضافة','Added'], import:['استيراد إكسل','Excel import'], defective_in:['جهاز عاطل (SWAP)','Defective in (SWAP)'], defective_out:['إلغاء جهاز عاطل','Defective removed'], def_ship:['نقل جهاز عاطل للمخزن','Defective device to warehouse'], teardown:['تفكيك جهاز عاطل','Defective device dismantled'], teardown_in:['قطعة من جهاز تفكيك','Part from teardown device']
 };
 // Admin only: sets every spare-part quantity at the selected location to zero.
@@ -8729,6 +8751,28 @@ function confirmReceiptTransfer(id){
   }
   render();
 }
+// the receiver says the part never arrived: nothing is added to its stock and the quantity goes back to the sender
+function refuseTransferReceipt(id){
+  const t = state.transfers.find(x=>x.id===id);
+  if(!t || t.status!=='in_transit') return;
+  if(!canReceiveTransfer(t)){ alert(T('alertNoPermission')); return; }
+  const why = prompt(TT(`${t.name} ×${t.qty} من ${locName(t.fromBranchId)}\nليش ما تستلمها؟ (مثلاً: ما وصلت، وصلت غلط، وصلت ناقصة)\nالكمية ترجع لمخزن ${locName(t.fromBranchId)}، ويوصل إشعار للمدير.`, `Why do you refuse ${t.name} ×${t.qty}? The quantity goes back to ${locName(t.fromBranchId)}.`), '');
+  if(why===null) return;
+  if(!why.trim()){ alert(TT('اكتب السبب.','Write the reason.')); return; }
+  let src = state.inventory.find(x=>x.id===t.itemId);
+  if(!src) src = newStockItem({branchId:t.fromBranchId, code:t.code, name:t.name, brand:t.brand||'', partType:t.partType||'', model:t.model||'', color:t.color||'', threshold:0, dealerPrice:t.dealerPrice||0, costPrice:t.costPrice||0, sellPrice:t.sellPrice||0, defective:!!t.defective}, 0);
+  addMove(src.id, t.qty, 'transfer_back', 'tr:'+t.id, 'trB_'+t.id);
+  if(t.defective && (t.imeis||[]).length) src.imeis = [...(src.imeis||[]), ...t.imeis];
+  t.status = 'refused'; t.refusedAt = new Date().toISOString(); t.refusedBy = currentActorName(); t.refuseReason = why.trim();
+  const job = t.repairId ? state.repairs.find(r=>r.id===t.repairId) : null;
+  if(job && job.partReq && job.partReq.transferId===t.id){ job.partReq.status = 'pending'; delete job.partReq.transferId; saveRepairs(); }
+  saveStockMoves(); saveInventory(); saveTransfers();
+  logAudit('transfer_refuse', authRole, currentActorName(), `${TT('رفض استلام تحويل','Transfer receipt refused')}: ${t.name} x${t.qty} (${locName(t.fromBranchId)} → ${locName(t.toBranchId)}) · ${why.trim()}`);
+  const msg = TT(`${locName(t.toBranchId)} رفض استلام ${t.name} ×${t.qty} من ${locName(t.fromBranchId)} — ${why.trim()}. الكمية رجعت لمخزن المرسل.`, `${locName(t.toBranchId)} refused ${t.name} ×${t.qty} from ${locName(t.fromBranchId)} — ${why.trim()}`);
+  pushNotif({role:'admin', branchId:''}, 'transfer', false, msg, {page:'transfers'});
+  pushNotif(notifTo(t.fromBranchId), 'transfer', false, msg, {page:'transfers'});
+  render();
+}
 function createDirectTransfer(){
   const item = directTransferItem;
   if(!item || !canManageStock()) return;
@@ -8745,6 +8789,7 @@ function createDirectTransfer(){
   state.transfers.push(t);
   saveStockMoves(); saveInventory(); saveTransfers();
   logAudit('transfer_direct', authRole, currentActorName(), `${T('auditTransferDirect')}: ${item.name} x${qty} (${branchName(item.branchId)} → ${branchName(toBranchId)})`);
+  pushNotif(notifTo(toBranchId), 'transfer', null, TT(`انبعثتلك ${item.name} ×${qty} من ${locName(item.branchId)} — أكّد الاستلام لما توصل`, `${item.name} ×${qty} was sent to you from ${locName(item.branchId)} — confirm receipt when it arrives`), {page:'transfers'});
   directTransferItem = null;
   closeModal();
   render();
