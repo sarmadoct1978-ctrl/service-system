@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.30', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.30b', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -2609,10 +2609,10 @@ function openReturnModal(invId){
   if((Number(item.qty)||0)<=0){ alert(TT('ماكو كمية من هذي القطعة بمخزنك.','You have no stock of this part.')); return; }
   returnItem = item;
   showModal(`
-    <h3>↩️ ${TT('إرجاع / تحويل للمخزن الرئيسي','Return / send to main warehouse')}</h3>
+    <h3>↩️ ${TT('إرجاع للمخزن الرئيسي','Return to main warehouse')}</h3>
+    <p style="font-size:12px;color:#b45309;margin:-4px 0 8px;">${TT('تريد تبعثها لفرع ثاني؟ استخدم زر "🔁 تحويل لفرع" — يروح مباشرة للفرع بدون المخزن.','Sending to another branch? Use "🔁 To branch" — it goes straight there.')}</p>
     <p style="font-size:13px;color:var(--muted);margin-top:-6px;">${rdEsc(item.name)} (${rdEsc(item.code||'-')}) — ${T('available')}: ${item.qty}</p>
-    <div class="form-row"><label>${TT('سبب الإرجاع','Reason')}</label><select id="rt_reason" onchange="document.getElementById('rt_fwd_row').style.display=this.value==='forward'?'':'none'">${RETURN_REASONS.map(r=>`<option value="${r[0]}">${TT(r[1],r[2])}</option>`).join('')}</select></div>
-    <div class="form-row" id="rt_fwd_row" style="display:none"><label>${TT('المركز المقصود','Destination centre')}</label><select id="rt_fwd">${state.branches.filter(b=>b.id!==item.branchId).map(b=>`<option value="${b.id}">${rdEsc(b.name)}</option>`).join('')}</select></div>
+    <div class="form-row"><label>${TT('سبب الإرجاع','Reason')}</label><select id="rt_reason">${RETURN_REASONS.filter(r=>r[0]!=='forward').map(r=>`<option value="${r[0]}">${TT(r[1],r[2])}</option>`).join('')}</select></div>
     <div class="form-row"><label>${T('transferQty')}</label><input id="rt_qty" type="number" min="1" max="${item.qty}" value="1"></div>
     <div class="form-row"><label>${TT('تفاصيل السبب','Details')}</label><textarea id="rt_note" rows="2" placeholder="${TT('مثال: الشاشة مكسورة من الشحنة','e.g. screen arrived cracked')}"></textarea></div>
     <p style="font-size:12px;color:var(--muted);">${TT('الطلب يروح للمدير. بعد موافقته تنخصم الكمية من مخزنك، وتنضاف للمخزن الرئيسي من يأكد الاستلام.','The request goes to the admin. After approval the quantity leaves your stock and is added to the main warehouse when it confirms receipt.')}</p>
@@ -2625,7 +2625,7 @@ function createReturnRequest(){
   const qty = Math.floor(Number(latinDigits(document.getElementById('rt_qty').value))||0);
   const reason = document.getElementById('rt_reason').value;
   const note = document.getElementById('rt_note').value.trim();
-  const forwardTo = reason==='forward' ? document.getElementById('rt_fwd').value : '';
+  const forwardTo = '';
   if(qty<=0 || qty>(Number(item.qty)||0)){ alert(T('alertTransferQty')); return; }
   if((reason==='other' || reason==='damaged') && !note){ alert(TT('اكتب تفاصيل السبب.','Please write the details.')); return; }
   const now = new Date().toISOString();
@@ -2783,25 +2783,28 @@ function setPartBin(id){
   saveInventory(); render();
 }
 let directTransferItem = null;
+function canBranchSend(item){ return authRole==='branch' && item && item.branchId===state.authBranchId && item.branchId!==MAIN_WH_ID; }
 function openDirectTransferModal(invId){
-  if(!canManageStock()){ alert(T('alertNoPermission')); return; }
   const item = state.inventory.find(x=>x.id===invId);
   if(!item) return;
+  if(!canManageStock() && !canBranchSend(item)){ alert(T('alertNoPermission')); return; }
+  if(!canManageStock() && (Number(item.qty)||0)<=0){ alert(TT('ماكو كمية من هذي القطعة بمخزنك.','You have no stock of this part.')); return; }
   directTransferItem = item;
   // Warehouse manager moves stock between the main warehouse and branches; the admin may also move branch-to-branch
   let dests = [];
-  if(item.branchId===MAIN_WH_ID) dests = state.branches.map(b=>[b.id,b.name]);
+  if(!canManageStock()) dests = state.branches.filter(b=>b.id!==item.branchId).map(b=>[b.id,b.name]);
+  else if(item.branchId===MAIN_WH_ID) dests = state.branches.map(b=>[b.id,b.name]);
   else{
     dests = [[MAIN_WH_ID, T('mainWarehouse')]];
     if(canManageStock()) dests = dests.concat(state.branches.filter(b=>b.id!==item.branchId).map(b=>[b.id,b.name]));
   }
   showModal(`
-    <h3>${T('directTransferTitle')}</h3>
+    <h3>${canManageStock()?T('directTransferTitle'):TT('🔁 تحويل لفرع ثاني','🔁 Send to another branch')}</h3>
     <p style="font-size:13px;color:var(--muted);margin-top:-6px;">${item.name} (${item.code}) — ${branchName(item.branchId)} — ${T('available')}: ${item.qty}</p>
     <div class="form-row"><label>${T('toBranchLabel')}</label><select id="dt_to">${dests.map(([id,n])=>`<option value="${id}">${n}</option>`).join('')}</select></div>
     <div class="form-row"><label>${T('transferQty')}</label><input id="dt_qty" type="number" min="1" max="${item.qty}" value="1"></div>
     <div class="form-row"><label>${T('transferNote')}</label><textarea id="dt_note" rows="2"></textarea></div>
-    <p style="font-size:12px;color:var(--muted);">${T('directTransferHint')}</p>
+    <p style="font-size:12px;color:var(--muted);">${canManageStock()?T('directTransferHint'):TT('الكمية تنخصم من مخزنك هسه، وتنضاف للفرع الثاني بس لما هو يأكد الاستلام. إذا ما وصلته يرفضها وترجع لمخزنك.','The quantity leaves your stock now and is added to the other branch only when it confirms receipt. If it never arrives they refuse it and it comes back to you.')}</p>
     <div class="modal-actions">
       <button class="btn btn-primary" onclick="createDirectTransfer()">${icon('transfer')} ${T('directTransferBtn')}</button>
       <button class="btn" onclick="closeModal()">${T('cancel')}</button>
@@ -2844,7 +2847,7 @@ function renderTransfers(){
   if(transferSearch.trim()){
     const q = transferSearch.trim().toLowerCase();
     searchResults = state.inventory.filter(p=>
-      (authRole==='admin' || authRole==='warehouse' || p.branchId===MAIN_WH_ID) &&
+      (authRole==='admin' || authRole==='warehouse' || p.branchId===MAIN_WH_ID || (authRole==='branch' && p.branchId===state.authBranchId)) &&
       p.qty>0 &&
       ((p.code||'').toLowerCase().includes(q) || (p.name||'').toLowerCase().includes(q))
     ).slice(0,20);
@@ -2892,8 +2895,8 @@ function renderTransfers(){
               <tr>
                 <td class="mono">${p.code}</td><td>${p.name}</td><td>${branchName(p.branchId)}</td><td class="mono">${p.qty}</td>
                 <td style="white-space:nowrap;">
-                  ${authRole!=='warehouse' ? `<button class="btn btn-sm btn-primary" onclick="openTransferRequestModal('${p.id}')">${icon('transfer')} ${T('requestBtn')}</button>` : ''}
-                  ${canManageStock() ? `<button class="btn btn-sm" onclick="openDirectTransferModal('${p.id}')">${icon('transfer')} ${T('directTransferBtn')}</button>` : ''}
+                  ${authRole!=='warehouse' && !(authRole==='branch' && p.branchId===state.authBranchId) ? `<button class="btn btn-sm btn-primary" onclick="openTransferRequestModal('${p.id}')">${icon('transfer')} ${T('requestBtn')}</button>` : ''}
+                  ${canManageStock() ? `<button class="btn btn-sm" onclick="openDirectTransferModal('${p.id}')">${icon('transfer')} ${T('directTransferBtn')}</button>` : canBranchSend(p) && (Number(p.qty)||0)>0 ? `<button class="btn btn-sm" onclick="openDirectTransferModal('${p.id}')">🔁 ${TT('تحويل لفرع','To branch')}</button>` : ''}
                 </td>
               </tr>
             `).join('')}
@@ -2938,7 +2941,7 @@ function renderTransfers(){
                 <td>${locName(t.fromBranchId)}</td>
                 <td>${locName(t.toBranchId)}</td>
                 <td class="mono" style="font-size:12px;">${t.jobNo||'-'}</td>
-                <td>${transferStatusBadge(t)}${t.direct?` <span class="status-badge badge-branch">${T('directLabel')}</span>`:''}</td>
+                <td>${transferStatusBadge(t)}${t.b2b?` <span class="status-badge badge-branch">${TT('فرع ← فرع','Branch → branch')}</span>`:t.direct?` <span class="status-badge badge-branch">${T('directLabel')}</span>`:''}</td>
                 <td>
                   ${t.status==='in_transit' && canReceiveTransfer(t) ? `<button class="btn btn-sm btn-primary" onclick="confirmReceiptTransfer('${t.id}')">${icon('check')} ${T('confirmReceiptBtn')}</button> <button class="btn btn-sm btn-danger" onclick="refuseTransferReceipt('${t.id}')">✕ ${TT('ما وصلت','Not received')}</button>` : ''}${t.status==='refused'&&t.refuseReason?`<div style="font-size:11px;color:#b91c1c;">${rdEsc(t.refuseReason)}</div>`:''}
                   ${t.status==='pending' && (authRole==='admin' || authRole==='warehouse' || t.toBranchId===myBranchId || (t.kind==='return' && t.fromBranchId===myBranchId)) ? `<button class="btn btn-sm btn-danger" onclick="cancelTransferRequest('${t.id}')">${icon('del')} ${T('cancelBtn')}</button>` : ''}
@@ -8410,7 +8413,7 @@ function renderInventory(){
               <td class="mono">${money(p.sellPrice)}</td>
               <td style="white-space:nowrap;">
                 <button class="btn btn-sm" title="${TT('حركات المخزن','Stock movements')}" onclick="openStockHistory('${p.id}')">${icon('history')}</button>
-                ${authRole==='branch' && p.branchId===state.authBranchId && (Number(p.qty)||0)>0 ? `<button class="btn btn-sm" title="${TT('إرجاع / تحويل للمخزن الرئيسي','Return / send to main warehouse')}" onclick="openReturnModal('${p.id}')">↩️ ${TT('إرجاع','Return')}</button>` : ''}
+                ${authRole==='branch' && p.branchId===state.authBranchId && (Number(p.qty)||0)>0 ? `<button class="btn btn-sm" title="${TT('إرجاع للمخزن الرئيسي','Return to main warehouse')}" onclick="openReturnModal('${p.id}')">↩️ ${TT('إرجاع','Return')}</button> <button class="btn btn-sm" title="${TT('تحويل مباشر لفرع ثاني','Send to another branch')}" onclick="openDirectTransferModal('${p.id}')">🔁 ${TT('تحويل لفرع','To branch')}</button>` : ''}
                 ${manage ? `<button class="btn btn-sm" title="${T('directTransferBtn')}" onclick="openDirectTransferModal('${p.id}')">${icon('transfer')}</button>
                 <button class="btn btn-sm" title="${T('issueStockBtn')}" onclick="openIssueStockModal('${p.id}')">${T('issueStockShort')}</button>
                 <button class="btn btn-sm" onclick="openPartModal('${p.id}')">${icon('edit')}</button>
@@ -8775,20 +8778,23 @@ function refuseTransferReceipt(id){
 }
 function createDirectTransfer(){
   const item = directTransferItem;
-  if(!item || !canManageStock()) return;
-  const qty = Number(document.getElementById('dt_qty').value)||0;
+  if(!item || (!canManageStock() && !canBranchSend(item))) return;
+  const qty = Number(latinDigits(document.getElementById('dt_qty').value))||0;
   const toBranchId = document.getElementById('dt_to').value;
+  const b2b = !canManageStock();
+  if(b2b && (toBranchId===MAIN_WH_ID || !state.branches.find(b=>b.id===toBranchId))){ alert(T('alertNoPermission')); return; }
   if(qty<=0 || qty>(Number(item.qty)||0) || !toBranchId || toBranchId===item.branchId){ alert(T('alertTransferQty')); return; }
   // admin and main-warehouse accounts move stock between any branches
   const note = document.getElementById('dt_note').value.trim();
   const now = new Date().toISOString();
   const t = { id: uid(), itemId: item.id, code: item.code, name: item.name, brand: item.brand||'', partType: item.partType||'', model: item.model||'', color: item.color||'', costPrice: item.costPrice, sellPrice: item.sellPrice, dealerPrice: item.dealerPrice||0, defective: item.defective?true:undefined,
-    qty, fromBranchId: item.branchId, toBranchId, status:'in_transit', note, direct:true, requestedBy: currentActorName(), requestedAt: now, sentAt: now, sentBy: currentActorName() };
+    qty, fromBranchId: item.branchId, toBranchId, status:'in_transit', note, direct:true, b2b: b2b?true:undefined, requestedBy: currentActorName(), requestedAt: now, sentAt: now, sentBy: currentActorName() };
   addMove(item.id, -qty, 'transfer_out', 'tr:'+t.id, 'trS_'+t.id);
   if(item.defective){ t.imeis = (item.imeis||[]).slice(0, qty); item.imeis = (item.imeis||[]).slice(qty); }
   state.transfers.push(t);
   saveStockMoves(); saveInventory(); saveTransfers();
   logAudit('transfer_direct', authRole, currentActorName(), `${T('auditTransferDirect')}: ${item.name} x${qty} (${branchName(item.branchId)} → ${branchName(toBranchId)})`);
+  if(b2b) pushNotif({role:'admin', branchId:''}, 'transfer', null, TT(`تحويل بين فرعين: ${item.name} ×${qty} (${locName(item.branchId)} → ${locName(toBranchId)})`, `Branch-to-branch: ${item.name} ×${qty} (${locName(item.branchId)} → ${locName(toBranchId)})`), {page:'transfers'});
   pushNotif(notifTo(toBranchId), 'transfer', null, TT(`انبعثتلك ${item.name} ×${qty} من ${locName(item.branchId)} — أكّد الاستلام لما توصل`, `${item.name} ×${qty} was sent to you from ${locName(item.branchId)} — confirm receipt when it arrives`), {page:'transfers'});
   directTransferItem = null;
   closeModal();
