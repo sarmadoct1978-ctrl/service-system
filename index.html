@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.11.30b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.01', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1654,6 +1654,7 @@ const APPR_TYPES = {
   partAdd:  {ar:'طلب إضافة قطعة من فرع', en:'Branch part-add request', c:'#16a34a', ic:'plus'},
   price:    {ar:'اعتماد سعر قطعة', en:'Part price approval', c:'#be185d', ic:'tag'},
   disc:     {ar:'طلب خصم على قطعة', en:'Part discount request', c:'#ea580c', ic:'tag'},
+  xmodel:   {ar:'قطعة لموديل ثاني', en:'Part from another model', c:'#0f766e', ic:'box'},
   teardown: {ar:'طلب جهاز تفكيك', en:'Teardown device request', c:'#9a3412', ic:'box'},
   expense:  {ar:'مصروف فرع', en:'Branch expense', c:'#c2410c', ic:'receipt'},
   cashClose:{ar:'تسليم مبلغ فرع', en:'Branch cash hand-over', c:'#7c3aed', ic:'receipt'},
@@ -1663,7 +1664,7 @@ function apprLabel(k){ const t = APPR_TYPES[k]; return t ? (lang==='ar'?t.ar:t.e
 function approvalItems(kind){
   const admin = authRole==='admin', wh = authRole==='warehouse';
   if(!admin && !wh) return [];
-  const out = {swap:[], count:[], countEdit:[], transfer:[], partReq:[], partAdd:[], price:[], disc:[], teardown:[], expense:[], cashClose:[], debt:[]};
+  const out = {swap:[], count:[], countEdit:[], transfer:[], partReq:[], partAdd:[], price:[], disc:[], xmodel:[], teardown:[], expense:[], cashClose:[], debt:[]};
   if(admin){
     out.expense = (state.expenses||[]).filter(e=>e.st==='pending').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
     out.cashClose = (state.cashCloses||[]).filter(c=>c.st==='submitted').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
@@ -1678,6 +1679,8 @@ function approvalItems(kind){
   out.partAdd = (state.inventory||[]).filter(p=>p.pendingAdd).sort((a,b)=>String(a.pendingAdd.at).localeCompare(String(b.pendingAdd.at)));
   if(admin) out.price = (state.inventory||[]).filter(p=>p.pendingPrice).sort((a,b)=>String(a.pendingPrice.at).localeCompare(String(b.pendingPrice.at)));
   if(admin) out.teardown = (state.repairs||[]).filter(r=>r.tdReq && r.tdReq.st==='pending').sort((a,b)=>String(a.tdReq.at).localeCompare(String(b.tdReq.at)));
+  if(admin){ out.xmodel = []; for(const r of (state.repairs||[])){ if(r.status===CANCELLED_STATUS) continue; (r.partsUsed||[]).forEach((pu,i)=>{ if(pu.xm==='pending') out.xmodel.push({r, pu, i}); }); }
+    out.xmodel.sort((a,b)=>String(a.pu.xmAt||'').localeCompare(String(b.pu.xmAt||''))); }
   if(admin) out.disc = (state.repairs||[]).filter(r=>r.discReq && r.status!==CANCELLED_STATUS).sort((a,b)=>String(a.discReq.at).localeCompare(String(b.discReq.at)));
   return kind ? (out[kind]||[]) : out;
 }
@@ -1685,7 +1688,7 @@ function approvalsTotal(){ const a = approvalItems(); return Object.values(a).re
 function renderApprovalsPanel(){
   if(authRole!=='admin' && authRole!=='warehouse') return '';
   const a = approvalItems(); const total = Object.values(a).reduce((s,l)=>s+l.length,0);
-  const tiles = Object.keys(APPR_TYPES).filter(k=>authRole==='admin' || (k!=='swap' && k!=='countEdit' && k!=='price' && k!=='disc' && k!=='teardown' && !ACC_ADMIN_KINDS.includes(k))).map(k=>{
+  const tiles = Object.keys(APPR_TYPES).filter(k=>authRole==='admin' || (k!=='swap' && k!=='countEdit' && k!=='price' && k!=='disc' && k!=='xmodel' && k!=='teardown' && !ACC_ADMIN_KINDS.includes(k))).map(k=>{
     const n = a[k].length, t = APPR_TYPES[k];
     return `<div class="appr-tile ${n?'':'appr-zero'}" style="--ac:${t.c}" onclick="${n?`openApprovals('${k}')`:''}">
       <div class="appr-n">${n}</div><div class="appr-l">${apprLabel(k)}</div></div>`;
@@ -1775,6 +1778,20 @@ function apprCard(kind, x){
         <button class="btn btn-danger" onclick="apprDo(()=>rejectTeardown('${r.id}'))">${TT('رفض','Reject')}</button>
         <button class="btn" onclick="closeModal();openRepairModal('${r.id}')">${TT('فتح الجوب','Open job')}</button></div></div>`;
   }
+  if(kind==='xmodel'){
+    const {r, pu} = x; const inv = state.inventory.find(q=>q.id===pu.invId);
+    return `<div class="appr-card">
+      <div class="appr-top"><b class="mono">${E(r.jobNo||'-')}</b> · ${E(branchName(r.branchId))}</div>
+      ${apprRow(TT('موديل الجهاز','Device model'), `<span style="color:#0f766e">${E(deviceLabel(r))}</span>`)}
+      ${apprRow(TT('القطعة','Part'), E(pu.name)+' <span class="mono" style="color:var(--muted)">'+E(pu.code||'')+'</span>')}
+      ${apprRow(TT('القطعة مسجلة لموديل','Part is listed for'), `<span style="color:#b45309">${E([inv&&inv.brand, inv&&inv.model].filter(Boolean).join(' ')||TT('غير محدد','not set'))}</span>`)}
+      ${apprRow(TT('الكمية','Qty'), pu.qty)}${apprRow(TT('المتوفر بالفرع','In branch stock'), inv?inv.qty:'-')}
+      ${apprRow(TT('طلبها','Requested by'), E(pu.xmBy||''))}${apprRow(TT('التاريخ','Date'), pu.xmAt?fmtDateTime(pu.xmAt):'')}
+      <div class="appr-act">
+        <button class="btn btn-primary" onclick="apprDo(()=>approveXModel('${r.id}','${pu.invId}'))">${icon('check')} ${TT('موافقة','Approve')}</button>
+        <button class="btn btn-danger" onclick="apprDo(()=>rejectXModel('${r.id}','${pu.invId}'))">${TT('رفض','Reject')}</button>
+        <button class="btn" onclick="closeModal();openRepairModal('${r.id}')">${TT('فتح الجوب','Open job')}</button></div></div>`;
+  }
   if(kind==='disc'){
     const r = x, d = r.discReq; const lines = d.lines||[];
     const list = lines.reduce((s,l)=>s+(Number(l.list)||0)*(Number(l.qty)||1),0), req = lines.reduce((s,l)=>s+(Number(l.req)||0)*(Number(l.qty)||1),0);
@@ -1845,7 +1862,7 @@ function apprCard(kind, x){
 function drawApprovals(){
   if(!apprKind) return;
   const list = approvalItems(apprKind);
-  const kinds = Object.keys(APPR_TYPES).filter(k=>authRole==='admin' || (k!=='swap' && k!=='countEdit' && k!=='price' && k!=='disc' && k!=='teardown' && !ACC_ADMIN_KINDS.includes(k)));
+  const kinds = Object.keys(APPR_TYPES).filter(k=>authRole==='admin' || (k!=='swap' && k!=='countEdit' && k!=='price' && k!=='disc' && k!=='xmodel' && k!=='teardown' && !ACC_ADMIN_KINDS.includes(k)));
   showModal(`
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><h3 style="margin:0;flex:1;">${apprLabel(apprKind)} (${list.length})</h3>
       <button class="btn btn-sm" onclick="apprKind=null;closeModal()">✕</button></div>
@@ -6527,7 +6544,7 @@ function planJobStock(r, opts){
   const cur = r.id ? jobDeducted(r) : {};
   const want = {};
   if(!gone){
-    (r.partsUsed||[]).forEach(p=>{ want[p.invId] = (want[p.invId]||0) + (Number(p.qty)||0); });
+    (r.partsUsed||[]).forEach(p=>{ if(p.xm==='pending') return; want[p.invId] = (want[p.invId]||0) + (Number(p.qty)||0); });
   }
   const deductNow = !r.status || DEDUCT_STAGES.includes(r.status);
   const des = {};
@@ -7349,7 +7366,7 @@ function renderModalParts(){
   }else{
     wrap.innerHTML = swRows + modalPartsUsed.map((it,idx)=>`
       <div class="item-row">
-        <span style="flex:1;font-size:13px;">${it.name} (${it.code})${(()=>{ const ip = state.inventory.find(x=>x.id===it.invId); return ip&&ip.bin?' '+binBadge(ip.bin):''; })()}${partPriceHint(it)}<div id="discWarn${idx}">${discWarnHtml(idx)}</div></span>
+        <span style="flex:1;font-size:13px;">${it.name} (${it.code})${(()=>{ const ip = state.inventory.find(x=>x.id===it.invId); return ip&&ip.bin?' '+binBadge(ip.bin):''; })()}${partPriceHint(it)}${it.xm==='pending'?`<div style="margin-top:2px;"><span class="status-badge" style="font-size:10.5px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">⏳ ${TT('موديل ثاني — بانتظار موافقة المدير، ما تنصرف قبلها','Another model — waiting for admin approval')}</span></div>`:it.xm==='ok'?`<div style="margin-top:2px;"><span class="status-badge" style="font-size:10.5px;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;">✓ ${TT('موديل ثاني — موافق عليها','Another model — approved')}</span></div>`:''}<div id="discWarn${idx}">${discWarnHtml(idx)}</div></span>
         <span class="mono" style="width:60px;text-align:center;">×${it.qty}</span>
         <span class="part-price-cell" style="display:${isModalOutWarranty()?'inline-flex':'none'};align-items:center;gap:4px;font-size:12px;color:var(--muted);">${TT('السعر','Price')}
           <input type="text" inputmode="numeric" class="part-price-in mono" style="width:95px;padding:4px 6px;text-align:center;" placeholder="0" value="${(Number(it.price)||0)?money(it.price):''}" oninput="setModalPartPrice(${idx},this.value)" onblur="this.value=fmtIQDInput(this.value)"></span>
@@ -7377,8 +7394,11 @@ function addModalPart(byId){
     alert(TT(`الكمية المتوفرة من «${inv.name}» هي ${inv.qty} بس. اطلب الباقي من المخزن الرئيسي.`, `Only ${inv.qty} of "${inv.name}" in stock. Request the rest from the main warehouse.`));
     return false;
   }
+  const xType = (document.getElementById('partType')||{}).value||partTypeOf(inv);
+  const xm = !existing && !partFit(inv, xType, modalDevBrand(), modalDevModel());
+  if(xm && authRole!=='admin' && !confirm(TT(`«${inv.name}» مسجلة لموديل ثاني${inv.model?' ('+inv.model+')':''} مو لموديل هذا الجهاز.\n\nتنضاف للجوب كطلب موافقة للمدير، وما تنصرف من المخزن إلا بعد موافقته. تكمل؟`, `"${inv.name}" is listed for another model${inv.model?' ('+inv.model+')':''}.\n\nIt is added as a request for admin approval and is taken from stock only after approval. Continue?`))) return false;
   if(existing) existing.qty += qty;
-  else modalPartsUsed.push({invId, code:inv.code, name:inv.name, qty, price:partPriceFor(inv)}); // prefilled from the price list; the technician can still change it
+  else modalPartsUsed.push(Object.assign({invId, code:inv.code, name:inv.name, qty, price:partPriceFor(inv)}, xm ? (authRole==='admin' ? {xm:'ok', xmBy:currentActorName(), xmAt:new Date().toISOString()} : {xm:'pending', xmBy:currentActorName(), xmAt:new Date().toISOString()}) : {})); // prefilled from the price list; the technician can still change it
   renderModalParts();
   if(partTypeOf(inv)==='بوردة رئيسية') setBoardAction('replace');      // a new board from stock = new IMEI
   return true;
@@ -7593,6 +7613,7 @@ async function saveRepair(id){
       if(v.confirm && !confirm(v.confirm)) return;
     }
   }
+  if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.xm==='pending')){ alert(TT('بالجوب قطعة لموديل ثاني بانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة.','A part from another model is waiting for admin approval. The job cannot be completed before that.')); return; }
   // a job already completed / delivered cannot lose its parts or its IMEI
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && !imei){ alert(TT('الجوب بهذي المرحلة لازم بيه IMEI الجهاز.','A job at this stage must have the device IMEI.')); return; }
   if(status===fromStatus && [ST.DONE, ST.READY, ST.DELIV].includes(status)){
@@ -7645,6 +7666,10 @@ async function saveRepair(id){
   const ndWarn = (isSwapRepair(r) || prevNewImei) ? linkSwapNewDevice(r, prevNewImei) : null;
   if(ndWarn) setTimeout(()=>alert(ndWarn), 80);
   requestMissingPartPrices(r);
+  { const xs = (r.partsUsed||[]).filter(p=>p.xm==='pending' && !p.xmLogged);
+    if(xs.length){ xs.forEach(p=>p.xmLogged = true);
+      logAudit('xmodel_request', authRole, currentActorName(), `${TT('طلب صرف قطعة لموديل ثاني','Other-model part request')}: ${r.jobNo||''} (${deviceLabel(r)}) — ${xs.map(p=>p.name).join('، ')}`);
+      pushNotif({role:'admin', branchId:''}, 'xmodel', null, TT(`${branchName(r.branchId)} يطلب صرف ${xs.map(p=>p.name).join('، ')} لجهاز ${deviceLabel(r)} (جوب ${r.jobNo||''}) — قطعة لموديل ثاني`, `${branchName(r.branchId)} asks to use ${xs.map(p=>p.name).join(', ')} on ${deviceLabel(r)} (${r.jobNo||''})`), {jobId:r.id}); } }
   if(r.costReq && jobCost(r)>0) delete r.costReq;
   if(discLines.length && r.ccQuote && r.ccQuote.result==='rejected' && !r.ccRecall) r.ccQuote.handled = 'discount';
   else if(prevRec && ccRejectOpen(r) && !r.discReq && jobCost(r)>0 && jobCost(r)!==(Number(r.ccQuote.amount)||0)){
@@ -7696,6 +7721,31 @@ function approvePartPrice(id){
   saveInventory();
   pushNotif(notifTo(pp.branchId || inv.branchId), 'price', true, TT(`تم اعتماد سعر ${inv.name}: ${money(price)} دينار${Number(pp.price)!==price?` (الطلب كان ${money(pp.price)})`:''}${pp.jobNo?' — جوب '+pp.jobNo:''}`, `Price of ${inv.name} approved: ${money(price)}`), pp.jobId?{jobId:pp.jobId}:{page:'inventory'});
   logAudit('price_approve', authRole, currentActorName(), `${TT('اعتماد سعر قطعة','Part price approved')}: ${inv.code||'-'} · ${inv.name} = ${money(price)}${buy>0?' / '+TT('شراء','buy')+' '+money(buy):''} (${TT('طلب','request')}: ${money(pp.price)} — ${pp.by||''}, ${pp.jobNo||''}) · ${n} ${TT('سطر','rows')}`);
+  return true;
+}
+function approveXModel(id, invId){
+  if(authRole!=='admin'){ alert(T('alertNoPermission')); return false; }
+  const r = state.repairs.find(x=>x.id===id); if(!r) return false;
+  const pu = (r.partsUsed||[]).find(q=>q.invId===invId && q.xm==='pending'); if(!pu) return false;
+  pu.xm = 'ok'; pu.xmOkBy = currentActorName(); pu.xmOkAt = new Date().toISOString();
+  const plan = planJobStock(r);
+  if(plan.short.length){ pu.xm = 'pending'; delete pu.xmOkBy; delete pu.xmOkAt; alert(stockShortMsg(plan.short)); return false; }
+  applyJobStock(r); r.updatedAt = new Date().toISOString(); saveRepairs();
+  pushNotif(notifTo(r.branchId), 'xmodel', true, TT(`وافق المدير على صرف ${pu.name} للجوب ${r.jobNo||''} (${deviceLabel(r)})`, `Admin approved ${pu.name} for ${r.jobNo||''}`), {jobId:r.id});
+  logAudit('xmodel_approve', authRole, currentActorName(), `${TT('موافقة صرف قطعة لموديل ثاني','Other-model part approved')}: ${r.jobNo||''} (${deviceLabel(r)}) — ${pu.name} ×${pu.qty} (${pu.xmBy||''})`);
+  return true;
+}
+function rejectXModel(id, invId){
+  if(authRole!=='admin'){ alert(T('alertNoPermission')); return false; }
+  const r = state.repairs.find(x=>x.id===id); if(!r) return false;
+  const pu = (r.partsUsed||[]).find(q=>q.invId===invId && q.xm==='pending'); if(!pu) return false;
+  const why = prompt(TT(`رفض صرف «${pu.name}» لجهاز ${deviceLabel(r)}؟\nالقطعة تنشال من الجوب وتبقى بالمخزن.\n\nالسبب (اختياري):`, `Reject "${pu.name}" for ${deviceLabel(r)}? It is removed from the job.\n\nReason (optional):`), '');
+  if(why===null) return false;
+  r.partsUsed = r.partsUsed.filter(q=>q!==pu);
+  if(isOutWarranty(r)) r.estCost = (Number(r.laborCost)||0) + (r.partsUsed||[]).reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.qty)||0),0);
+  r.updatedAt = new Date().toISOString(); saveRepairs();
+  pushNotif(notifTo(r.branchId), 'xmodel', false, TT(`رفض المدير صرف ${pu.name} للجوب ${r.jobNo||''} (${deviceLabel(r)})${why.trim()?' — '+why.trim():''}. انشالت من الجوب.`, `Admin rejected ${pu.name} for ${r.jobNo||''}`), {jobId:r.id});
+  logAudit('xmodel_reject', authRole, currentActorName(), `${TT('رفض صرف قطعة لموديل ثاني','Other-model part rejected')}: ${r.jobNo||''} — ${pu.name}${why.trim()?' · '+why.trim():''}`);
   return true;
 }
 function approveDiscount(id, ask){
@@ -9514,16 +9564,18 @@ function partFit(p, type, brand, model){
   return (m && pms.includes(m)) ? 'exact' : 'general';
 }
 function partOptionsHtml(branchId, type, brand, model){
-  const exact = [], general = [];
+  const exact = [], general = [], other = [];
   for(const p of state.inventory){
     if(p.branchId!==branchId) continue;
     const f = partFit(p, type, brand, model);
     if(f==='exact') exact.push(p); else if(f==='general') general.push(p);
+    else if(type && type!==SW_TYPE && !p.defective && !p.pendingAdd && partTypeOf(p)===type && (Number(p.qty)||0)>0) other.push(p);
   }
   const opt = p=>`<option value="${p.id}" ${(Number(p.qty)||0)<=0?'disabled':''}>${p.name}${enName(partTypeOf(p)) && !String(p.name).toLowerCase().includes(enName(partTypeOf(p)).split(' ')[0].toLowerCase())?' · '+enName(partTypeOf(p)):''}${p.model?'':' ('+TT('عام','generic')+')'} — ${T('available')}: ${p.qty}${p.code?' · '+p.code:''}${p.bin?' · BIN '+normBin(p.bin):''}</option>`;
   let html = '';
   if(exact.length) html += `<optgroup label="${TT('مطابقة للجهاز','Matches this device')}: ${[brand,model].filter(Boolean).join(' ')}">${exact.map(opt).join('')}</optgroup>`;
   if(general.length) html += `<optgroup label="${exact.length?TT('قطع عامة / بدون موديل محدد','Generic parts / no model set'):TT('القطع المتوفرة','Available parts')}">${general.map(opt).join('')}</optgroup>`;
+  if(other.length) html += `<optgroup label="🔒 ${authRole==='admin'?TT('موديل ثاني','Another model'):TT('موديل ثاني — تحتاج موافقة المدير','Another model — needs admin approval')}">${other.map(p=>`<option value="${p.id}">${p.name}${p.model?' · '+p.model:''} — ${TT('متوفر','in stock')}: ${p.qty}</option>`).join('')}</optgroup>`;
   return html;
 }
 // explains why the list is empty, so the user knows what to fix
