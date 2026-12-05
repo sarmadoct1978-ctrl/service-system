@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.02b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.05', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -6662,7 +6662,7 @@ function checkStatusChange(r, to){
     const m = TT('البوردة الرئيسية تبدّلت: لازم تكتب الـ IMEI الجديد بالجوب قبل ما يكمل. افتح الجوب ← قسم «البوردة الرئيسية» ← IMEI الجديد.\nإذا البورد تصلّح بس وما تبدّل، اختار «تصليح البورد».','The mainboard was replaced: enter the new IMEI on the job before completing it (open the job → Mainboard → New IMEI).\nIf the board was only repaired, choose "Board repair".');
     if(authRole==='admin') add(m + TT('\nتكمل كمدير بدون IMEI جديد؟','\nContinue as admin without the new IMEI?')); else return {error: m};
   }
-  if([ST.DONE, ST.READY, ST.DELIV].includes(to) && !String(r.imei||'').trim()) return {error: TT('الجوب ما يطلع بدون IMEI الجهاز. افتح الجوب واكتب الـ IMEI (من *#06# أو كارتونة الجهاز) قبل ما تكمله.','A job cannot be completed or delivered without the device IMEI. Open the job and enter the IMEI (from *#06# or the box) first.')};
+  if([ST.DONE, ST.READY, ST.DELIV].includes(to) && !String(r.imei||'').trim() && (!isOutWarranty(r) || isSwapRepair(r))) return {error: TT('الجوب ما يطلع بدون IMEI الجهاز. افتح الجوب واكتب الـ IMEI (من *#06# أو كارتونة الجهاز) قبل ما تكمله.','A job cannot be completed or delivered without the device IMEI. Open the job and enter the IMEI (from *#06# or the box) first.')};
   if([ST.DONE, ST.READY, ST.DELIV].includes(to) && isRefundSwap(r) && !((Number(r.refundAmount)||0)>0)) return {error: TT('السواب بتعويض مالي: سجّل مبلغ التعويض بالجوب قبل ما تكمله.','Money-compensation SWAP: record the compensation amount before completing the job.')};
   if([ST.DONE, ST.READY, ST.DELIV].includes(to) && isSwapRepair(r) && !isRefundSwap(r) && !r.newImei) return {error: TT('جهاز السواب ما يطلع بدون IMEI الجهاز الجديد. افتح الجوب وسجّل الـ IMEI الجديد أولاً.','A SWAP cannot be completed or delivered without the new device IMEI. Open the job and record the new IMEI first.')};
   return res;
@@ -7120,7 +7120,7 @@ function openRepairModal(id){
       <div class="form-row" style="margin:0"><label>${TT('اسم البراند','Brand name')} *</label><input id="f_brandOther" placeholder="${TT('مثال: Samsung، Xiaomi، Tecno','e.g. Samsung, Xiaomi, Tecno')}"></div>
       <div class="form-row" style="margin:0"><label>${TT('الموديل','Model')} *</label><input id="f_modelOther" placeholder="${TT('مثال: A15','e.g. A15')}"></div>
     </div>
-    <div class="form-row"><label>IMEI</label><input id="f_imei" value="${editing?(editing.imei||''):''}" placeholder="${TT('15 رقم — من *#06# أو الكارتونة (إجباري قبل تخريج الجوب)','15 digits — from *#06# or the box (required before the job is completed)')}" maxlength="17" class="mono" oninput="updateImeiInfo()" inputmode="numeric"></div>
+    <div class="form-row"><label>IMEI</label><input id="f_imei" value="${editing?(editing.imei||''):''}" placeholder="${TT('15 رقم — من *#06# أو الكارتونة (إجباري للضمان، اختياري خارج الضمان)','15 digits — from *#06# or the box (required for warranty jobs, optional out of warranty)')}" maxlength="17" class="mono" oninput="updateImeiInfo()" inputmode="numeric"></div>
     <div id="imeiInfo"></div>
     <div class="form-row"><label>${TT('تاريخ ووقت الاستلام · Received','Received on · تاريخ ووقت الاستلام')}</label>
       <input id="f_receivedAt" type="datetime-local" value="${toLocalDT(editing ? editing.createdAt : new Date().toISOString())}" ${authRole==='admin'?'':'readonly'} title="${authRole==='admin'?TT('يتعبّى تلقائياً؛ المدير يكدر يصححه','Filled automatically; the admin can correct it'):TT('يتعبّى تلقائياً وقت فتح الجوب','Filled automatically when the job is opened')}"></div>
@@ -7653,7 +7653,7 @@ async function saveRepair(id){
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.rm==='pending')){ alert(TT('بالجوب قطعة طلبت حذفها وبانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة، أو اضغط «تراجع».','A part removal is waiting for admin approval. Wait for it or press Undo.')); return; }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.xm==='pending')){ alert(TT('بالجوب قطعة لموديل ثاني بانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة.','A part from another model is waiting for admin approval. The job cannot be completed before that.')); return; }
   // a job already completed / delivered cannot lose its parts or its IMEI
-  if([ST.DONE, ST.READY, ST.DELIV].includes(status) && !imei){ alert(TT('الجوب بهذي المرحلة لازم بيه IMEI الجهاز.','A job at this stage must have the device IMEI.')); return; }
+  if([ST.DONE, ST.READY, ST.DELIV].includes(status) && !imei && (!out || swap)){ alert(TT('الجوب بهذي المرحلة لازم بيه IMEI الجهاز.','A job at this stage must have the device IMEI.')); return; }
   if(status===fromStatus && [ST.DONE, ST.READY, ST.DELIV].includes(status)){
     const pm = needsPartError(probe);
     if(pm){ if(authRole!=='admin'){ alert(pm); return; } if(!confirm(pm + TT('\nتكمل كمدير؟','\nContinue as admin?'))) return; }
