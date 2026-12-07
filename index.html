@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07c', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07e', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -5710,6 +5710,7 @@ async function pullChanges(force){
       cacheLocal(k, sync.dirty.has(k));
     }
     if(changed && dedupeBranches()) changed = true;
+    if(changed && runBilingualNames()) changed = true;
     if(viewOnly){ sync.dirty.clear(); takeViewSnap(); }
     if(!sync.dirty.size) sync.error = null;
     sync.lastOk = Date.now();
@@ -6114,6 +6115,7 @@ async function doLogin(){
     await saveSession();
     logAudit('login', role, role==='branch'?account.name:account.username, (role==='callcenter'?TT('تسجيل دخول الكول سنتر','Call centre login'):T(role==='admin'?'auditLoginAdmin':role==='warehouse'?'auditLoginWarehouse':'auditLoginBranch')));
     if(viewOnly) takeViewSnap();
+    runBilingualNames();
     render(); renderSyncBar();
   }finally{ if(btn) btn.disabled = false; }
 }
@@ -6418,6 +6420,7 @@ async function loadAll(){
   if(needsInvoiceSave) saveInvoices();
   if(needsInventorySave) saveInventory();
   if(m19.moves) saveStockMoves();
+  runBilingualNames();
 
   state.ready = true;
   if(viewOnly) takeViewSnap();
@@ -6480,6 +6483,31 @@ function imeiError(v, label){
 }
 function isOutWarranty(r){ return (r.warrantyStatus||WARRANTY_STATUSES[0])===WARRANTY_STATUSES[1]; }
 
+/* ---------- part names follow the items list: Arabic | English (by code). Run by the admin session only, so one device writes. ---------- */
+function bilingualNamesMigrate(){
+  const res = {inventory:false, repairs:false, transfers:false};
+  if(authRole!=='admin' || viewOnly || !(state.partsCatalog||[]).length) return res;
+  const map = new Map(); for(const c of state.partsCatalog){ const k = normCode(c.code); if(k && !map.has(k)) map.set(k, catStockName(c)); }
+  const nm = code=>code ? (map.get(normCode(code))||'') : '';
+  for(const p of state.inventory){
+    if(p.defective || p.pendingAdd) continue;
+    const n = nm(p.code); if(n && p.name!==n){ p.name = n; res.inventory = true; }
+  }
+  for(const r of state.repairs){
+    let ch = false;
+    for(const pu of (r.partsUsed||[])){ const n = nm(pu.code); if(n && pu.name!==n){ pu.name = n; ch = true; } }
+    if(ch) res.repairs = true;
+  }
+  for(const t of (state.transfers||[])){ const n = nm(t.code); if(n && t.name!==n){ t.name = n; res.transfers = true; } }
+  return res;
+}
+function runBilingualNames(){
+  const m = bilingualNamesMigrate();
+  if(m.inventory) saveInventory();
+  if(m.repairs) saveRepairs();
+  if(m.transfers && typeof saveTransfers==='function') saveTransfers();
+  return m.inventory || m.repairs || m.transfers;
+}
 /* ---------- migration of existing data to v1.9 ---------- */
 function v19Migrate(){
   const res = {repairs:false, inventory:false, moves:false};
@@ -7993,7 +8021,7 @@ function disCat(code){ return catByCode(code) || disGen[normCode(code)] || null;
 // the form: which parts work (→ branch stock) and which part is broken (→ owed by the branch until it reaches the main warehouse)
 function openDismantleForm(id, later){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
-  const q = {brand:r.deviceBrand||'', model:r.deviceModel||''}; let cats = tdCatalogFor(q); const generic = !cats.length;
+  const q = {brand:r.deviceBrand||'', model:r.deviceModel||''}; let cats = tdCatalogFor(q).filter(c=>!/(براغي|برغي|screw)/i.test([c.nameAr,c.nameEn,c.partType].join(' '))); const generic = !cats.length;   // screws are not recovered from a teardown
   if(generic) cats = disGenericCats(q); else disGen = {};
   const E = rdEsc, left = disQueue.length;
   showModal(`<h3>🔩 ${later?TT('تسجيل قطع جهاز تفكك','Record the parts of a dismantled device'):TT('تفكيك جهاز عاطل','Dismantle a defective device')} — ${E(deviceLabel(r))} · <span class="mono">${E(r.imei||'')}</span></h3>
@@ -10545,7 +10573,7 @@ function rejectPartAdd(id){
   else { delete row.pendingAdd; row.lastAddRejected = {at:new Date().toISOString(), by:currentActorName(), reason}; }
   saveInventory(); render();
 }
-function saveCatalog(){ return queueSave('partsCatalog'); }
+function saveCatalog(){ const r = queueSave('partsCatalog'); setTimeout(runBilingualNames, 0); return r; }
 function saveCounts(){ return queueSave('stockCounts'); }
 
 /* ---------------- ITEMS PAGE ---------------- */
