@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07b', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -9684,7 +9684,8 @@ function refreshPartSelect(){
   if(qtyEl){ qtyEl.value = 1; qtyEl.disabled = true; }   // always one piece per part
   const brand = modalDevBrand();
   const model = modalDevModel();
-  ps.innerHTML = partOptionsHtml(modalCtx.branchId, type, brand, model);
+  ps.innerHTML = `<option value="" selected disabled>${TT('— اختار القطعة —','— Choose the part —')}</option>` + partOptionsHtml(modalCtx.branchId, type, brand, model);   // nothing picked by default, so save never adds a part by itself
+  ps.value = '';
   fillPartCodeList();
   const hint = document.getElementById('partPickHint');
   const any = !!ps.querySelector('option:not([disabled])');
@@ -9736,7 +9737,7 @@ function addPartByCode(){
 }
 function addPickedItem(){
   const type = (document.getElementById('partType')||{}).value||'';
-  if(type!==SW_TYPE){ addModalPart(); const rt = document.getElementById('f_repairType'); if(rt && modalPartsUsed.length){ rt.value = 'part'; rt.dataset.manual = '1'; } return; }
+  if(type!==SW_TYPE){ addModalPart(); { const ps = document.getElementById('partSelect'); if(ps) ps.value=''; } const rt = document.getElementById('f_repairType'); if(rt && modalPartsUsed.length){ rt.value = 'part'; rt.dataset.manual = '1'; } return; }
   const op = (document.getElementById('partSelect')||{}).value||'';
   if(!op){ alert(TT('اختار نوع السوفتوير من القائمة','Choose the software work from the list')); return; }
   if(!modalSoftware.includes(op)) modalSoftware.push(op);
