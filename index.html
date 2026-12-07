@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07c', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -7912,7 +7912,7 @@ function setDefTrack(r, x, patch){
   else t.dev = Object.assign({}, t.dev||{}, patch);
   r.defTrack = t; r.updatedAt = new Date().toISOString();
 }
-let defFilter = 'open', defSel = new Set();
+let defFilter = 'open', defKind = 'all', defSel = new Set();
 function defToggle(k, on){ if(on) defSel.add(k); else defSel.delete(k); const b = document.getElementById('defSelN'); if(b) b.textContent = defSel.size; }
 function defToggleAll(on){ document.querySelectorAll('.def-chk').forEach(c=>{ c.checked = on; defToggle(c.dataset.k, on); }); }
 function defPicked(st){ const all = defScope(defItems()); return all.filter(x=>defSel.has(x.key) && (!st || st.includes(x.st))); }
@@ -7961,21 +7961,52 @@ function dismantleDefDevices(){
   disQueue = list.map(x=>x.r.id); defSel.clear();
   openDismantleForm(disQueue.shift(), false);
 }
+// a defective SWAP device line in the stock page: dismantle its devices straight from there
+function dismantleFromStock(invId){
+  const inv = state.inventory.find(x=>x.id===invId); if(!inv || !inv.defective) return;
+  const imeis = (inv.imeis||[]).filter(Boolean);
+  const jobs = state.repairs.filter(r=>r.status!==CANCELLED_STATUS && isSwapRepair(r) && r.imei && imeis.includes(r.imei) && ((r.defTrack||{}).dev||{}).st!=='dis');
+  if(!jobs.length){ alert(TT('ما لگيت جوب سواب مربوط بأجهزة هذا السطر (IMEI). التفكيك يصير من صفحة «العاطل والتفكيك» أو اربط الـ IMEI بجوب أول.','No SWAP job found for the IMEIs of this line. Dismantle from the «Defects» page.')); return; }
+  let pick = jobs;
+  if(jobs.length>1){
+    const v = prompt(TT(`بهذا السطر ${jobs.length} أجهزة عاطلة:\n${jobs.map((r,i)=>`${i+1}) ${r.imei} — ${r.jobNo||''}`).join('\n')}\n\nاكتب رقم الجهاز اللي تريد تفككه، أو «كل» حتى تفككها كلها وحدة ورا وحدة:`, `${jobs.length} devices:\n${jobs.map((r,i)=>`${i+1}) ${r.imei}`).join('\n')}\n\nNumber to dismantle, or "all":`), '1');
+    if(v===null) return;
+    const t = String(v).trim();
+    if(/^(كل|الكل|all)$/i.test(t)) pick = jobs;
+    else { const n = parseInt(latinDigits(t),10); if(!(n>=1 && n<=jobs.length)){ alert(TT('رقم غير صحيح','Invalid number')); return; } pick = [jobs[n-1]]; }
+  }
+  disQueue = pick.map(r=>r.id); disFromInv = invId;
+  openDismantleForm(disQueue.shift(), false);
+}
+let disFromInv = '';
+let disGen = {};   // generic part rows (by part type) for a model that has no catalog parts yet
+function disGenericCats(q){
+  const slug = v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]+/g,'');
+  disGen = {};
+  return partTypeList().filter(t=>t && t!==SW_TYPE).map((t,i)=>{
+    const en = enName(t)||''; const code = ['TD', slug(q.brand)||'GEN', slug(q.model)||'X', slug(en).slice(0,18)||('T'+(i+1))].join('-');
+    const c = {code: code.length>40 ? code.slice(0,40) : code, nameAr:t, nameEn:en, partType:t, brand:q.brand, model:q.model, generic:true};
+    disGen[normCode(c.code)] = c; return c;
+  }).filter((c,i,a)=>a.findIndex(x=>x.code===c.code)===i);
+}
+function disCat(code){ return catByCode(code) || disGen[normCode(code)] || null; }
 // the form: which parts work (→ branch stock) and which part is broken (→ owed by the branch until it reaches the main warehouse)
 function openDismantleForm(id, later){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
-  const q = {brand:r.deviceBrand||'', model:r.deviceModel||''}, cats = tdCatalogFor(q);
+  const q = {brand:r.deviceBrand||'', model:r.deviceModel||''}; let cats = tdCatalogFor(q); const generic = !cats.length;
+  if(generic) cats = disGenericCats(q); else disGen = {};
   const E = rdEsc, left = disQueue.length;
   showModal(`<h3>🔩 ${later?TT('تسجيل قطع جهاز تفكك','Record the parts of a dismantled device'):TT('تفكيك جهاز عاطل','Dismantle a defective device')} — ${E(deviceLabel(r))} · <span class="mono">${E(r.imei||'')}</span></h3>
     <p style="font-size:12.5px;color:var(--muted);margin-top:-4px;line-height:1.7;">${TT(`الجوب ${E(r.jobNo||'')} · ${E(branchName(r.branchId))}. أشّر على القطع اللي <b>تشتغل</b> حتى تنضاف لمخزن ${E(branchName(r.branchId))}، وعلى القطعة <b>العاطلة</b> (سبب السواب) حتى تنسجل بذمة الفرع لحد ما ترسل للمخزن الرئيسي.`, `Job ${E(r.jobNo||'')} · ${E(branchName(r.branchId))}. Tick the <b>working</b> parts (added to the branch stock) and the <b>broken</b> part (owed by the branch until it reaches the main warehouse).`)}${left?` <b>${TT(`باقي ${left} جهاز بعده`,`${left} more after this`)}</b>`:''}</p>
+    ${generic?`<p style="font-size:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;margin:0 0 6px;">${TT(`ما بالأصناف قطع مسجلة لموديل ${E(q.brand)} ${E(q.model)}، فهاي قائمة بأنواع القطع. القطع الشغالة تنضاف لمخزن ${E(branchName(r.branchId))} كأصناف جديدة باسم الموديل.`, `No catalog parts for this model — showing part types. Working parts are added to stock as new items for this model.`)}</p>`:''}
     ${cats.length?`<div style="display:flex;gap:6px;margin-bottom:6px;"><button type="button" class="btn btn-sm" onclick="document.querySelectorAll('.dis-ok').forEach(c=>{ if(!c.closest('tr').querySelector('.dis-bad').checked) c.checked=true; });disSummary()">☑ ${TT('كل الباقي شغال','Mark the rest working')}</button><button type="button" class="btn btn-sm" onclick="document.querySelectorAll('.dis-ok,.dis-bad').forEach(c=>c.checked=false);disSummary()">${TT('مسح','Clear')}</button></div>
     <div style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;">
     <table class="appr-tbl" style="width:100%;"><thead><tr><th>${TT('تشتغل → المخزن','Works → stock')}</th><th>${TT('عاطلة → ذمة الفرع','Broken → owed')}</th><th>${TT('القطعة','Part')}</th><th>${T('colCode')}</th></tr></thead><tbody>
     ${cats.map(c=>`<tr><td style="text-align:center"><input type="checkbox" class="dis-ok" value="${E(c.code)}" data-name="${E(catStockName(c))}" onchange="if(this.checked){const b=this.closest('tr').querySelector('.dis-bad'); if(b) b.checked=false;} disSummary()"></td><td style="text-align:center"><input type="checkbox" class="dis-bad" value="${E(c.code)}" data-name="${E(catStockName(c))}" onchange="if(this.checked){const b=this.closest('tr').querySelector('.dis-ok'); if(b) b.checked=false;} disSummary()"></td><td>${E(catStockName(c))}<div style="font-size:11px;color:var(--muted)">${E(biName(c.partType||''))}</div></td><td class="mono">${E(c.code)}</td></tr>`).join('')}
     </tbody></table></div>`:`<p style="font-size:12.5px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px;">${TT(`ما لگيت أصناف لموديل ${E(q.brand)} ${E(q.model)}، فما تكدر تضيف قطع شغالة للمخزن. اكتب القطعة العاطلة جوه حتى تنسجل بذمة الفرع، أو خلي المخزن يضيف أصناف الموديل أول.`, `No catalog parts for ${E(q.brand)} ${E(q.model)}. Type the broken part below so it is owed by the branch, or add the model's parts first.`)}</p>`}
     <div class="form-row" style="margin-top:10px;"><label>${TT('قطعة عاطلة مو موجودة بالقائمة (اختياري)','A broken part not in the list (optional)')}</label><input id="dis_badTxt" oninput="disSummary()" placeholder="${TT('مثال: بورد','e.g. board')}"></div>
-    <div id="disSum" data-branch="${E(branchName(r.branchId))}" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;"></div>
-    <div class="modal-actions"><button class="btn btn-primary" onclick="doDismantle('${r.id}', ${later?'true':'false'})">🔩 ${TT('تنفيذ التفكيك','Do the teardown')}</button><button class="btn" onclick="disQueue=[];closeModal();render()">${T('cancel')}</button></div>`, {wide:true});
+    <div id="disSum" data-inv="${E(disFromInv||'')}" data-branch="${E(branchName(r.branchId))}" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;"></div>
+    <div class="modal-actions"><button class="btn btn-primary" onclick="doDismantle('${r.id}', ${later?'true':'false'})">🔩 ${TT('تنفيذ التفكيك','Do the teardown')}</button><button class="btn" onclick="disQueue=[];disFromInv='';closeModal();render()">${T('cancel')}</button></div>`, {wide:true});
   disSummary();
 }
 function disSummary(){
@@ -7994,18 +8025,21 @@ function doDismantle(id, later){
   const badCodes = [...document.querySelectorAll('.dis-bad:checked')].map(x=>x.value).filter(c=>!ok.includes(c));
   const badTxt = String((document.getElementById('dis_badTxt')||{}).value||'').trim();
   const at = new Date().toISOString(), by = currentActorName();
-  const bad = badCodes.map(c=>{ const k = catByCode(c)||{code:c}; return {code:k.code||c, name:catStockName(k)||c, at, by}; });
+  const fromInv = ((document.getElementById('disSum')||{}).dataset||{}).inv||'';
+  const bad = badCodes.map(c=>{ const k = disCat(c)||{code:c}; return {code:k.code||c, name:catStockName(k)||c, at, by}; });
   if(badTxt) bad.push({code:'TXT-'+badTxt.replace(/\s+/g,'-').toUpperCase().slice(0,30), name:badTxt, at, by});
   if(!bad.length && !confirm(TT('ما أشّرت على أي قطعة عاطلة — الجهاز يطلع من ذمة الفرع وما يبقى منه شي بذمته. نكمل؟','No broken part ticked — the device leaves the branch account and nothing from it stays owed. Continue?'))) return;
   if(!confirm(TT(`تنفيذ التفكيك؟ الجهاز العاطل يطلع من قائمة الأجهزة العاطلة.\n• ${ok.length} قطعة شغالة تنضاف لمخزن ${branchName(r.branchId)}\n• ${bad.length} قطعة عاطلة تبقى بالعواطل بذمة ${branchName(r.branchId)}`, `Confirm: ${ok.length} working parts into ${branchName(r.branchId)} stock and ${bad.length} broken parts owed by ${branchName(r.branchId)}.`))) return;
   const ref = 'defdis:'+r.id;
-  const kept = ok.map(code=>{ const c = catByCode(code)||{code};
+  const kept = ok.map(code=>{ const c = disCat(code)||{code};
     let row = state.inventory.find(p=>p.branchId===r.branchId && !p.defective && normCode(p.code||'')===normCode(code));
     if(!row) row = newStockItem({branchId:r.branchId, code:c.code, name:catStockName(c)||c.code, brand:c.brand||r.deviceBrand||'', partType:c.partType||'', model:c.model||r.deviceModel||'', threshold:0, costPrice:Number(c.cost)||0, sellPrice:Number(c.price)||0}, 0);
     addMove(row.id, 1, 'teardown_in', ref); return {code:row.code, name:row.name}; });
   if(!later){
     const x = defScope(defItems()).find(y=>y.kind==='dev' && y.r.id===r.id);
-    const s = (r.defTrack||{}).dev||{}; const inv = state.inventory.find(i=>i.id===(s.locInv||r.defInvId));
+    const s = (r.defTrack||{}).dev||{}; let inv = state.inventory.find(i=>i.id===(s.locInv||r.defInvId));
+    if(fromInv){ const fi = state.inventory.find(i=>i.id===fromInv); if(fi && (!inv || !(inv.imeis||[]).includes(r.imei)) && (fi.imeis||[]).includes(r.imei)) inv = fi; }
+    if(!x){ const t = JSON.parse(JSON.stringify(r.defTrack||{})); t.dev = Object.assign({}, t.dev||{}, {st:'dis', disAt:at, disBy:by, prevSt:t.dev&&t.dev.st||'held', locInv: inv?inv.id:(t.dev||{}).locInv}); r.defTrack = t; }
     if(inv){ addMove(inv.id, -1, 'teardown', ref); if(r.imei) inv.imeis = (inv.imeis||[]).filter(i=>i!==r.imei); }
     if(x) setDefTrack(r, x, {st:'dis', disAt:at, disBy:by, prevSt:x.st});
   }
@@ -8015,7 +8049,7 @@ function doDismantle(id, later){
   saveRepairs(); saveStockMoves(); saveInventory();
   logAudit('def_dismantle', authRole, by, `${TT('تفكيك جهاز عاطل','Defective device dismantled')}: ${r.imei||''} (${r.jobNo||''}) — ${TT('للمخزن','to stock')}: ${kept.map(k=>k.code).join('، ')||'-'} — ${TT('بذمة الفرع','owed by branch')}: ${bad.map(b=>b.name).join('، ')||'-'}`);
   closeModal();
-  if(disQueue.length) openDismantleForm(disQueue.shift(), false); else render();
+  if(disQueue.length) openDismantleForm(disQueue.shift(), false); else { disFromInv = ''; render(); }
 }
 let defFrom = '', defTo = '';
 function defDay(iso){ return String(iso||'').slice(0,10); }
@@ -8340,7 +8374,7 @@ function renderDefects(){
   const E = rdEsc, allTime = defScope(defItems()), all = allTime.filter(defInRange);
   const oldHeld = (defFrom ? allTime.filter(x=>x.st==='held' && defDay(x.since) < defFrom) : []);
   const groups = {open:['held','sent'], held:['held'], sent:['sent'], done:['recv','kept'], dis:['dis'], all:null};
-  const list = all.filter(x=>!groups[defFilter] || groups[defFilter].includes(x.st)).sort((a,b)=>String(a.since).localeCompare(String(b.since)));
+  const list = all.filter(x=>(!groups[defFilter] || groups[defFilter].includes(x.st)) && (defKind==='all' || x.kind===defKind)).sort((a,b)=>String(a.since).localeCompare(String(b.since)));
   const cnt = st=> all.filter(x=>x.st===st).length;
   const tds = (state.repairs||[]).filter(r=>r.tdReq && (authRole!=='branch' || r.branchId===state.authBranchId) && (authRole==='branch' || !state.currentBranch || state.currentBranch==='all' || state.currentBranch===MAIN_WH_ID || r.branchId===state.currentBranch)).sort((a,b)=>String(b.tdReq.at).localeCompare(String(a.tdReq.at)));
   const recon = authRole==='warehouse' || authRole==='admin' || authRole==='branch' ? defReconRows().filter(x=>authRole==='branch' || !state.currentBranch || state.currentBranch==='all' || state.currentBranch===MAIN_WH_ID || x.id===state.currentBranch) : [];
@@ -8367,6 +8401,7 @@ function renderDefects(){
     </tbody></table></div></div>`:''}
   <div class="panel"><div class="panel-head" style="flex-wrap:wrap;gap:8px;"><h3>${TT('القطع والأجهزة العاطلة','Defective parts & devices')} (${list.length})</h3>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <select onchange="defKind=this.value;defSel.clear();render()">${[['all',TT('الأجهزة والقطع','Devices & parts')],['dev',TT('📱 الأجهزة فقط','📱 Devices only')],['part',TT('🔩 القطع فقط','🔩 Parts only')]].map(o=>`<option value="${o[0]}" ${defKind===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
       <select onchange="defFilter=this.value;defSel.clear();render()">${[['open',TT('المفتوحة (بذمة الفرع + بالطريق)','Open (owed + on the way)')],['held',defStLabel('held')],['sent',defStLabel('sent')],['done',TT('مستلم / محفوظ','Received / kept')],['dis',defStLabel('dis')],['all',TT('الكل','All')]].map(o=>`<option value="${o[0]}" ${defFilter===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
       <span style="font-size:12px;color:var(--muted)">${TT('المؤشر','Ticked')}: <b id="defSelN">${defSel.size}</b></span>
       ${canSend?`<button class="btn btn-sm btn-primary" onclick="sendDefItems()">📦 ${TT('إرسال المؤشر للمخزن الرئيسي','Send ticked to main warehouse')}</button>`:''}
@@ -8534,6 +8569,7 @@ function renderInventory(){
               <td style="white-space:nowrap;">
                 <button class="btn btn-sm" title="${TT('حركات المخزن','Stock movements')}" onclick="openStockHistory('${p.id}')">${icon('history')}</button>
                 ${authRole==='branch' && p.branchId===state.authBranchId && (Number(p.qty)||0)>0 ? `<button class="btn btn-sm" title="${TT('إرجاع للمخزن الرئيسي','Return to main warehouse')}" onclick="openReturnModal('${p.id}')">↩️ ${TT('إرجاع','Return')}</button> <button class="btn btn-sm" title="${TT('تحويل مباشر لفرع ثاني','Send to another branch')}" onclick="openDirectTransferModal('${p.id}')">🔁 ${TT('تحويل لفرع','To branch')}</button>` : ''}
+                ${p.defective && (Number(p.qty)||0)>0 && (authRole==='admin' || (authRole==='warehouse' && p.branchId===MAIN_WH_ID) || (authRole==='branch' && p.branchId===state.authBranchId)) ? `<button class="btn btn-sm" style="color:#b45309;border-color:#fcd34d;" title="${TT('تفكيك الجهاز العاطل: القطع الشغالة تنضاف للمخزن','Dismantle: working parts go into stock')}" onclick="dismantleFromStock('${p.id}')">🔩 ${TT('تفكيك','Dismantle')}</button>` : ''}
                 ${manage ? `<button class="btn btn-sm" title="${T('directTransferBtn')}" onclick="openDirectTransferModal('${p.id}')">${icon('transfer')}</button>
                 <button class="btn btn-sm" title="${T('issueStockBtn')}" onclick="openIssueStockModal('${p.id}')">${T('issueStockShort')}</button>
                 <button class="btn btn-sm" onclick="openPartModal('${p.id}')">${icon('edit')}</button>
