@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.05', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.07', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1802,8 +1802,8 @@ function apprCard(kind, x){
       ${apprRow(TT('القطعة','Part'), E(pu.name)+' <span class="mono" style="color:var(--muted)">'+E(pu.code||'')+'</span>')}
       ${apprRow(TT('القطعة مسجلة لموديل','Part is listed for'), `<span style="color:#b45309">${E([inv&&inv.brand, inv&&inv.model].filter(Boolean).join(' ')||TT('غير محدد','not set'))}</span>`)}
       ${apprRow(TT('الكمية','Qty'), pu.qty)}${apprRow(TT('المتوفر بالفرع','In branch stock'), inv?inv.qty:'-')}
-      ${apprRow(TT('السعر النهائي (حطه الفني)','Final price (set by technician)'), `<span style="color:#0f766e;font-size:15px">${money(Number(pu.price)||0)} ${TT('دينار','IQD')}</span>`)}
-      ${inv && partPriceFor(inv) && partPriceFor(inv)!==(Number(pu.price)||0) ? apprRow(TT('سعر القائمة للقطعة','Part list price'), `<span style="color:var(--muted)">${money(partPriceFor(inv))}</span>`) : ''}
+      ${isOutWarranty(r) ? apprRow(TT('السعر النهائي (حطه الفني)','Final price (set by technician)'), `<span style="color:#0f766e;font-size:15px">${money(Number(pu.price)||0)} ${TT('دينار','IQD')}</span>`) : ''}
+      ${isOutWarranty(r) && inv && partPriceFor(inv) && partPriceFor(inv)!==(Number(pu.price)||0) ? apprRow(TT('سعر القائمة للقطعة','Part list price'), `<span style="color:var(--muted)">${money(partPriceFor(inv))}</span>`) : ''}
       ${!isOutWarranty(r) ? apprRow(TT('ملاحظة','Note'), TT('الجهاز داخل الضمان','In-warranty device')) : ''}
       ${apprRow(TT('طلبها','Requested by'), E(pu.xmBy||''))}${apprRow(TT('التاريخ','Date'), pu.xmAt?fmtDateTime(pu.xmAt):'')}
       <div class="appr-act">
@@ -7418,7 +7418,9 @@ function addModalPart(byId){
   const xType = (document.getElementById('partType')||{}).value||partTypeOf(inv);
   const xm = !existing && !partFit(inv, xType, modalDevBrand(), modalDevModel());
   let xmPrice = partPriceFor(inv);
-  if(xm && authRole!=='admin'){
+  if(xm && authRole!=='admin' && !isModalOutWarranty()){
+    if(!confirm(TT(`«${inv.name}» مسجلة لموديل ثاني${inv.model?' ('+inv.model+')':''} مو لموديل هذا الجهاز.\n\nتنضاف للجوب كطلب موافقة للمدير، وما تنصرف من المخزن إلا بعد موافقته. تكمل؟`, `"${inv.name}" is listed for another model${inv.model?' ('+inv.model+')':''}.\n\nIt goes to the admin for approval. Continue?`))) return false;
+  } else if(xm && authRole!=='admin'){
     const v = prompt(TT(`«${inv.name}» مسجلة لموديل ثاني${inv.model?' ('+inv.model+')':''} مو لموديل هذا الجهاز.\nتنضاف للجوب كطلب موافقة للمدير، وما تنصرف من المخزن إلا بعد موافقته.\n\nاكتب السعر النهائي للقطعة (دينار):`, `"${inv.name}" is listed for another model${inv.model?' ('+inv.model+')':''}.\nIt goes to the admin for approval.\n\nFinal part price (IQD):`), xmPrice ? money(xmPrice) : '');
     if(v===null) return false;
     xmPrice = parseIQD(v);
