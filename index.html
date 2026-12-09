@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.09b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.09c', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1838,6 +1838,18 @@ function apprCard(kind, x){
       <div class="appr-top"><b class="mono">${E(r.jobNo||'-')}</b> · ${E(branchName(r.branchId))} <span style="flex:1"></span><b style="color:#ea580c">−${money(list-req)}</b></div>
       ${apprRow(TT('الجهاز','Device'), E(deviceLabel(r)))}${apprRow(TT('الزبون','Customer'), E(r.customerName||''))}
       <table class="appr-tbl"><thead><tr><th>${TT('القطعة','Part')}</th><th>${TT('سعر القائمة','List price')}</th><th>${TT('المطلوب','Requested')}</th></tr></thead><tbody>${lines.map(l=>`<tr><td>${E(l.name)} <span class="mono" style="color:var(--muted)">${E(l.code||'')}</span>${(Number(l.qty)||1)>1?' ×'+l.qty:''}</td><td class="mono">${money(l.list)}</td><td class="mono" style="color:#ea580c;font-weight:700">${money(l.req)}</td></tr>`).join('')}</tbody></table>
+      ${(()=>{ const used = (r.partsUsed||[]).filter(p=>p.rm!=='pending' && p.dq!=='pending' && p.xm!=='pending');
+        const discIds = new Set(lines.map(l=>l.invId));
+        const others = used.filter(p=>!discIds.has(p.invId));
+        const labor = Number(r.laborCost)||0;
+        const now = labor + used.reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.qty)||0),0);
+        const after = now - (list - req);
+        return (others.length ? `<div style="font-size:12px;color:var(--muted);margin:8px 0 2px;">${TT('قطع ثانية على نفس الجوب (بدون خصم)','Other parts on this job (no discount)')}</div>
+          <table class="appr-tbl"><tbody>${others.map(p=>`<tr><td>${E(p.name)} <span class="mono" style="color:var(--muted)">${E(p.code||'')}</span>${(Number(p.qty)||1)>1?' ×'+p.qty:''}</td><td class="mono">${money((Number(p.price)||0)*(Number(p.qty)||0))}</td></tr>`).join('')}</tbody></table>` : '')
+          + apprRow(TT('أجور اليد','Labour'), money(labor))
+          + apprRow(TT('الكلفة الكلية هسه','Job total now'), `<b class="mono">${money(now)}</b>`)
+          + apprRow(TT('الكلفة بعد الموافقة','Total after approval'), `<b class="mono" style="color:#16a34a;font-size:15px">${money(Math.max(0,after))}</b>`);
+      })()}
       ${r.ccQuote&&r.ccQuote.result==='rejected'?apprRow('📞 '+TT('الكول سنتر','Call centre'), E(TT(`الزبون ما وافق على ${money(r.ccQuote.amount)}`,`Customer did not accept ${money(r.ccQuote.amount)}`)+(r.ccQuote.note?' · '+r.ccQuote.note:''))):''}
       ${apprRow(TT('السبب','Reason'), E(d.reason||''))}${apprRow(TT('طلبه','Requested by'), E(d.by||''))}${apprRow(TT('التاريخ','Date'), fmtDateTime(d.at))}
       ${r.invoiceId?apprRow(TT('ملاحظة','Note'), TT('الجوب إله فاتورة، تتحدث لمن تنطبع مرة ثانية','The job has an invoice; it updates when printed again')):''}
@@ -7593,7 +7605,7 @@ function partPriceHint(it){ return discHint(it) + partPriceHint0(it); }
 function discHint(it){
   const r = modalCtx.id ? state.repairs.find(x=>x.id===modalCtx.id) : null;
   const l = r && r.discReq && (r.discReq.lines||[]).find(q=>q.invId===it.invId);
-  return l ? `<div style="font-size:11px;color:#ea580c;margin-top:2px;">⏳ ${TT('طلب خصم إلى','Discount request to')} ${money(l.req)} ${TT('بانتظار المدير','waiting for the admin')}</div>` : '';
+  return l ? `<div style="font-size:11px;color:#ea580c;margin-top:2px;">⏳ ${TT('طلب خصم','Discount request')}: <span class="mono">${money(l.list)} → ${money(l.req)}</span> ${TT('بانتظار المدير','waiting for the admin')}</div>` : '';
 }
 function partPriceHint0(it){ const inv = state.inventory.find(x=>x.id===it.invId); return inv && !partHasListPrice(inv) ? `<div style="font-size:11px;color:#be185d;margin-top:2px;">${inv.pendingPrice?TT('⏳ سعرها بانتظار اعتماد المدير','⏳ price waiting for admin approval'):TT('ماكو سعر بالقائمة: اكتب السعر وراح يروح للمدير يعتمده','No list price: type it and it goes to the admin for approval')}</div>` : ''; }
 
