@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.09c', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.11', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1473,7 +1473,7 @@ function renderInner(){
   root.className = '';
 
   const authed = authRole==='admin' || authRole==='branch' || authRole==='warehouse' || authRole==='callcenter';
-  if(authRole==='warehouse' && !['inventory','transfers','items','stockcount','swaps','reports','defects'].includes(state.page)) state.page = 'inventory';
+  if(authRole==='warehouse' && !['inventory','transfers','items','stockcount','swaps','reports','defects','wcheck'].includes(state.page)) state.page = 'inventory';
   if(authRole==='callcenter'){ state.page = 'callcenter'; state.currentBranch = 'all'; }
   const sidebarEl = document.getElementById('sidebarEl');
   if(sidebarEl) sidebarEl.style.display = authed ? 'flex' : 'none';
@@ -1503,6 +1503,7 @@ function renderInner(){
       navBtn('transfers',T('navTransfers'),'transfer',pendingIncomingTransfers),
       navBtn('swaps',T('navSwaps'),'swap',pendingSwaps),
       navBtn('defects',TT('العاطل والتفكيك','Defective & teardown'),'box',defNavCount()),
+      navBtn('wcheck',TT('چيك الضمان','Warranty check'),'check',wcCount()),
       navBtn('reports',T('navReports'),'reports'),
     ].join('');
   }else if(authRole==='callcenter'){
@@ -1523,6 +1524,7 @@ function renderInner(){
       navBtn('callcenter',T('navCallCenter'),'phone',ccNavCount()),
       navBtn('reports',T('navReports'),'reports'),
       navBtn('defects',TT('العاطل والتفكيك','Defective & teardown'),'box',defNavCount()),
+      navBtn('wcheck',TT('چيك الضمان','Warranty check'),'check',wcCount()),
       navBtn('claims',TT('مطالبات الضمان','Warranty claims'),'receipt',claimRows().filter(x=>!x.r.claimStatus).length),
       navBtn('branches',T('navBranches'),'branch'),
       navBtn('audit',T('navAudit'),'history'),
@@ -1570,9 +1572,10 @@ function renderInner(){
     stockcount:[TT('الجرد','Stock count'),TT('جرد قطع الغيار للمخزن الرئيسي وكل فرع','Spare parts count for the main warehouse and each branch')],
     defects:[TT('العاطل والتفكيك','Defective & teardown'),TT('القطع والأجهزة العاطلة بذمة الفروع، إرسالها للمخزن، وأجهزة التفكيك','Defective parts and devices owed by branches, returns to the warehouse, and teardown devices')],
     accounts:[TT('💰 الحسابات','💰 Accounts'),TT('المقبوضات، قاصة الفروع وتسليمها، المصاريف، الديون والربح','Receipts, branch cash boxes and hand-overs, expenses, debts and profit')],
+    wcheck:[TT('چيك الضمان','Warranty check'),TT('الأجهزة اللي فتحتلها الفروع جوب «ضمن الضمان»: چيكها بسستم الشركة وحدد ضمن الضمان لو خارج الضمان','In-warranty jobs opened by the branches: check them in the company system and mark in or out of warranty')],
     claims:[TT('مطالبات الضمان','Warranty claims'),TT('كلفة الصيانة داخل الضمان اللي تنطالب بيها الشركة أو الموزع','In-warranty repair costs to claim from the brand or distributor')],
   };
-  if(!titles[state.page] || (state.page==='claims' && authRole!=='admin') || (state.page==='accounts' && !canAccounts())) state.page = authRole==='warehouse' ? 'inventory' : 'dashboard';
+  if(!titles[state.page] || (state.page==='claims' && authRole!=='admin') || (state.page==='accounts' && !canAccounts()) || (state.page==='wcheck' && authRole!=='admin' && authRole!=='warehouse')) state.page = authRole==='warehouse' ? 'inventory' : 'dashboard';
   if((authRole==='admin' || authRole==='warehouse') && state.currentBranch===MAIN_WH_ID && !['inventory','transfers','items','stockcount'].includes(state.page)) state.currentBranch = 'all';
   const [pageTitle,pageSub] = titles[state.page];
   const dateStr = new Date().toLocaleDateString(lang==='ar'?'ar-IQ':'en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
@@ -1588,7 +1591,7 @@ function renderInner(){
           ${state.branches.map(b=>`<option value="${b.id}" ${state.currentBranch===b.id?'selected':''}>${b.name}</option>`).join('')}
         </select>
         ` : `<span class="branch-chip">${icon('branch')} ${authRole==='admin'?T('adminModeLabel'):authRole==='callcenter'?TT('كول سنتر · كل الفروع','Call centre · all branches'):branchName(state.authBranchId)}</span>`}
-        ${['branches','audit','items','stockcount','defects','accounts'].includes(state.page) || (state.page==='callcenter' && (authRole==='callcenter'||authRole==='admin')) ? '' : dateRangeHtml()}
+        ${['branches','audit','items','stockcount','defects','accounts','wcheck'].includes(state.page) || (state.page==='callcenter' && (authRole==='callcenter'||authRole==='admin')) ? '' : dateRangeHtml()}
         ${bellHtml()}
         <span class="date-chip live-clock" id="liveClock" title="${TT('الوقت والتاريخ حسب ساعة هذا الجهاز','Date and time from this computer\'s clock')}">${liveClockText()}</span>
         <div class="lang-switch">
@@ -1625,6 +1628,7 @@ function renderInner(){
   if(state.page==='accounts') main.innerHTML = renderAccounts();
   if(state.page==='items') main.innerHTML = renderItems();
   if(state.page==='stockcount') main.innerHTML = renderStockCount();
+  if(state.page==='wcheck' && (authRole==='admin' || authRole==='warehouse')) main.innerHTML = renderWCheck();
   attachPageHandlers();
 }
 
@@ -4800,7 +4804,7 @@ function exportAuditLogExcel(){
 
 function renderBranches(){
   const list = state.branches;
-  return `
+  return actPanelHtml() + `
     <div class="panel">
       <div class="panel-head"><h3>${T('adminAccountTitle')}</h3></div>
       <div class="form-2col">
@@ -5516,6 +5520,7 @@ async function connectGoogleDrive(){
   if(authRole){ authRole = null; state.authBranchId = null; sync.session = null; try{ await storageSet('session','{}',false); }catch(e){} }
   state.ready = false; render();
   await loadAll();
+  setTimeout(()=>actLoad(),1200);
 }
 async function reconnectDrive(){
   if(sync.tokenBusy) return;
@@ -6342,6 +6347,209 @@ async function loadKey(k){
   if(mode!=='offline' && !sync.dirty.has(k)) cacheLocal(k, false);
 }
 
+
+/* =====================================================================
+   v2026.12.10 — ACTIVATION DATA (IMEI → activation date)
+   The admin uploads the activation Excel; it is kept in its own Drive file
+   (not with the jobs) and cached on each device. When a technician types an
+   IMEI found in the data, the activation date fills in and is locked; when it
+   is not in the data the device is marked Not Active.
+   ===================================================================== */
+const ACT_KEY = 'activationDb';
+let actMap = null, actMeta = null, actLoading = false;
+function actDigits(v){ return String(v==null?'':v).replace(/\D/g,''); }
+function actBuildMap(db){
+  const m = new Map(), P = db.p||[], C = db.c||[];
+  for(const line of String(db.rows||'').split('\n')){
+    if(!line) continue;
+    const [a,b,d,p,c] = line.split('|');
+    const iso = d && d.length===8 ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : '';
+    const v = [iso, P[+p]||'', C[+c]||''];
+    if(a) m.set(a, v); if(b) m.set(b, v);
+  }
+  return m;
+}
+function actUse(db){ if(db && typeof db.rows==='string'){ actMap = actBuildMap(db); actMeta = {ts:db.ts||'', n:db.n||actMap.size, by:db.by||''}; } }
+async function actLoad(force){
+  if(actLoading) return; actLoading = true;
+  try{
+    const cache = await idbGet('act:db');
+    let db = cache ? safeParse(cache.text) : null;
+    if(backendMode()==='drive'){
+      const ver = sync.versions[ACT_KEY] || '';
+      if(force || !cache || (ver && cache.ver!==ver)){
+        try{ const t = await driveGetFile(ACT_KEY); if(t){ db = safeParse(t); await idbSet('act:db', {text:t, ver:sync.versions[ACT_KEY]||ver, ts:Date.now()}); } }
+        catch(e){ console.warn('activation data', e && e.message); }
+      }
+    }
+    actUse(db);
+  }finally{ actLoading = false; }
+  if(state.page==='branches') render();
+}
+function actParseDate(v){
+  if(v==null || v==='') return '';
+  if(v instanceof Date && !isNaN(v)) return `${v.getFullYear()}${String(v.getMonth()+1).padStart(2,'0')}${String(v.getDate()).padStart(2,'0')}`;
+  if(typeof v==='number'){ const d = new Date(Math.round((v-25569)*86400000)); return `${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,'0')}${String(d.getUTCDate()).padStart(2,'0')}`; }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/); if(m) return m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0');
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/); if(m) return m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0');
+  return '';
+}
+async function actImportFile(file){
+  if(authRole!=='admin' || !file) return;
+  const st = document.getElementById('actStatus'); const say = t=>{ if(st) st.innerHTML = t; };
+  say('⏳ '+TT('جاري قراءة الملف…','Reading the file…'));
+  await new Promise(r=>setTimeout(r,30));
+  let wb;
+  try{ wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true}); }
+  catch(e){ say(''); alert(TT('ما گدرت أقرا الملف. تأكد إنه Excel.','Could not read the file. Make sure it is an Excel file.')); return; }
+  // start from the data we already have, so every upload adds / updates and never deletes
+  const recs = new Map();
+  if(actMap){
+    const cur = await idbGet('act:db'); const db = cur ? safeParse(cur.text) : null;
+    if(db && db.rows){ const P = db.p||[], C = db.c||[]; for(const line of db.rows.split('\n')){ if(!line) continue; const [a,b,d,p,c] = line.split('|'); recs.set(a||b, {a, b, d, p:P[+p]||'', c:C[+c]||''}); } }
+  }
+  let added = 0, updated = 0, read = 0, noDate = 0;
+  for(const name of wb.SheetNames){
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:''});
+    let hi = -1, col = {};
+    for(let i=0;i<Math.min(rows.length,15);i++){
+      const r = rows[i].map(x=>String(x||'').trim().toLowerCase());
+      const i1 = r.findIndex(x=>/^imei\s*1$|^imei$|^imei1$/.test(x)), dt = r.findIndex(x=>/activation|تاريخ التفعيل|activ/.test(x));
+      if(i1>=0 && dt>=0){ hi = i; col = {a:i1, b:r.findIndex(x=>/^imei\s*2$|^imei2$/.test(x)), d:dt, p:r.findIndex(x=>/^project$|^model$|موديل/.test(x)), c:r.findIndex(x=>/^city$|مدينة/.test(x))}; break; }
+    }
+    if(hi<0) continue;
+    for(let i=hi+1;i<rows.length;i++){
+      const r = rows[i];
+      const a = actDigits(r[col.a]), b = col.b>=0 ? actDigits(r[col.b]) : '';
+      if(a.length<14 && b.length<14) continue;
+      read++;
+      const d = actParseDate(r[col.d]); if(!d){ noDate++; continue; }
+      const key = a||b, old = recs.get(key) || (b && recs.get(b)) || null;
+      const rec = {a, b, d, p: col.p>=0 ? String(r[col.p]||'').trim() : (old?old.p:''), c: col.c>=0 ? String(r[col.c]||'').trim() : (old?old.c:'')};
+      if(old){ if(old.d!==d || old.p!==rec.p) updated++; if(old.a!==key) recs.delete(old.a||old.b); } else added++;
+      recs.set(key, rec);
+    }
+  }
+  if(!read){ say(''); alert(TT('ما لگيت بالملف أعمدة IMEI 1 و Activation Time.','No "IMEI 1" and "Activation Time" columns were found in the file.')); return; }
+  const P = [], C = [], pi = new Map(), ci = new Map();
+  const idx = (v, arr, map)=>{ if(!map.has(v)){ map.set(v, arr.length); arr.push(v); } return map.get(v); };
+  const lines = [];
+  for(const r of recs.values()) lines.push(`${r.a||''}|${r.b||''}|${r.d}|${idx(r.p||'',P,pi)}|${idx(r.c||'',C,ci)}`);
+  const db = {v:1, ts:new Date().toISOString(), by:currentActorName(), n:recs.size, p:P, c:C, rows:lines.join('\n')};
+  const text = JSON.stringify(db);
+  say('⏳ '+TT('جاري الحفظ…','Saving…'));
+  try{
+    if(backendMode()==='drive') await driveSetFile(ACT_KEY, text);
+    else if(backendMode()==='offline') throw new Error(OFFLINE_ERR);
+    await idbSet('act:db', {text, ver:sync.versions[ACT_KEY]||'', ts:Date.now()});
+  }catch(e){ say(''); alert(TT('ما انحفظت الداتا: ','The data was not saved: ')+(e && e.message || e)); return; }
+  actUse(db);
+  logAudit('activation_import', authRole, currentActorName(), `${TT('تحديث داتا التفعيل','Activation data update')}: ${file.name} — ${TT('جديد','new')} ${added}، ${TT('متحدث','updated')} ${updated}، ${TT('المجموع','total')} ${recs.size}`);
+  say(`✓ ${TT('انحفظت الداتا','Saved')}: ${TT('أجهزة جديدة','new devices')} <b>${added}</b> · ${TT('تحدّث','updated')} <b>${updated}</b>${noDate?` · ${TT('بدون تاريخ (ما انضافت)','no date (skipped)')} ${noDate}`:''} · ${TT('المجموع','total')} <b>${recs.size}</b>`);
+  render();
+}
+function actPanelHtml(){
+  if(authRole!=='admin') return '';
+  const m = actMeta;
+  return `<div class="panel">
+    <div class="panel-head"><h3>📅 ${TT('داتا تفعيل الأجهزة','Device activation data')}</h3></div>
+    <p style="font-size:13px;margin:0 0 8px;">${m ? `${TT('عدد الأجهزة','Devices')}: <b class="mono">${Number(m.n||0).toLocaleString('en-US')}</b> · ${TT('آخر تحديث','Last update')}: <b>${m.ts?fmtDateTime(m.ts):'-'}</b>${m.by?` (${attrSafe(m.by)})`:''}` : (actLoading?TT('جاري التحميل…','Loading…'):TT('ما مرفوعة داتا بعد.','No data uploaded yet.'))}</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <label class="btn btn-primary" style="cursor:pointer;">⬆ ${TT('رفع / تحديث ملف التفعيل','Upload / update activation file')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="actImportFile(this.files[0]);this.value=''"></label>
+      <button class="btn" onclick="actLoad(true)">↻ ${TT('إعادة تحميل','Reload')}</button>
+    </div>
+    <div id="actStatus" style="font-size:12.5px;margin-top:8px;"></div>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.7;">${TT('الملف لازم بيه أعمدة <b>IMEI 1</b> و<b>Activation Time</b> (و IMEI 2 و Project و City إذا موجودة). كل رفعة تضيف الأجهزة الجديدة وتحدّث الموجودة، وما تمسح شي. لمن الفني يكتب IMEI موجود بالداتا، تاريخ التفعيل يتعبى وحده ويتقفل؛ وإذا مو موجود الجهاز يتأشر Not Active. المدير بس يكدر يغيرهم.','The file needs <b>IMEI 1</b> and <b>Activation Time</b> columns (IMEI 2, Project and City are used when present). Each upload adds new devices and updates existing ones; nothing is deleted. A technician typing an IMEI found in the data gets the activation date filled and locked; an IMEI not in the data is marked Not Active. Only the admin can change them.')}</p>
+  </div>`;
+}
+// technician side: called while the IMEI is typed
+function actApply(onOpen){
+  const box = document.getElementById('actInfo'); if(!box) return;
+  const d = document.getElementById('f_activationDate'), na = document.getElementById('f_notActive');
+  if(!d || !na) return;
+  const imei = actDigits((document.getElementById('f_imei')||{}).value);
+  const admin = authRole==='admin';
+  if(!actMap || imei.length<15){
+    box.innerHTML = '';
+    if(d.dataset.act){ if(d.dataset.act==='na') na.checked = false; delete d.dataset.act; na.disabled = false; d.disabled = na.checked; updateWarrantyInfo(true); updateSwapRule(); }
+    return;
+  }
+  const hit = actMap.get(imei);
+  if(onOpen && !(hit && hit[0])) return;   // opening an existing job never overrides it with "not in the data"
+  d.dataset.act = hit && hit[0] ? 'hit' : 'na';
+  if(hit && hit[0]){
+    na.checked = false; d.value = hit[0];
+    d.disabled = !admin; na.disabled = !admin;
+    box.innerHTML = `<div class="info-box good">✓ ${TT('حسب داتا التفعيل: الجهاز مفعّل بتاريخ','Per activation data: activated on')} <b class="mono">${fmtISODate(hit[0])}</b>${hit[1]?` · ${attrSafe(hit[1])}`:''}${hit[2]?` · ${attrSafe(hit[2])}`:''}${admin?'':` <span style="color:var(--muted);font-size:11.5px;">(${TT('مقفول — المدير بس يغيره','locked — admin only')})</span>`}</div>`;
+  } else {
+    na.checked = true; d.value = ''; d.disabled = true; na.disabled = !admin;
+    box.innerHTML = `<div class="info-box warn">${TT('هذا الـ IMEI ما موجود بداتا التفعيل','This IMEI is not in the activation data')}${actMeta&&actMeta.ts?` (${TT('آخر تحديث','last update')} ${fmtISODate(String(actMeta.ts).slice(0,10))})`:''} → <b>Not Active</b>${admin?'':` <span style="color:var(--muted);font-size:11.5px;">(${TT('المدير بس يغيره','admin only')})</span>`}</div>`;
+  }
+  updateWarrantyInfo(!onOpen); if(!onOpen) updateSwapRule();
+}
+
+/* =====================================================================
+   v2026.12.11 — WARRANTY CHECK
+   Every in-warranty job opened from WC_START goes to the warranty-check desk
+   (warehouse account + admin). They check the device in the company system and
+   mark it in / out of warranty. The branch then gets a notification; until then it
+   cannot issue parts or complete the job, and after it the warranty status is locked.
+   ===================================================================== */
+const WC_START = '2026-12-09';
+function wcNeeded(r){ return !!r && r.warrantyStatus===WARRANTY_STATUSES[0] && String(r.createdAt||'')>=WC_START && r.status!==CANCELLED_STATUS; }
+function wcState(r){ return r && r.wc ? r.wc.st : ''; }            // '' | pending | in | out | cancel
+function wcPendingList(){ return (state.repairs||[]).filter(r=>wcState(r)==='pending' && r.status!==CANCELLED_STATUS); }
+function wcCount(){ return (authRole==='admin' || authRole==='warehouse') ? wcPendingList().length : 0; }
+function wcBadge(r){
+  const s = wcState(r);
+  if(s==='pending') return `<span class="status-badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">⏳ ${TT('بانتظار چيك الضمان','Awaiting warranty check')}</span>`;
+  if(s==='in') return `<span class="status-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">✓ <b>UW</b> · ${TT('ضمن الضمان (چيك)','In warranty (checked)')}</span>`;
+  if(s==='out') return `<span class="status-badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;">✗ <b>OW</b> · ${TT('خارج الضمان (چيك)','Out of warranty (checked)')}</span>`;
+  return '';
+}
+function wcDecide(id, res){
+  if(authRole!=='admin' && authRole!=='warehouse'){ alert(T('alertNoPermission')); return; }
+  const r = state.repairs.find(x=>x.id===id); if(!r || !r.wc) return;
+  const inW = res==='in';
+  const note = prompt(TT(`${inW?'✓ UW — ضمن الضمان':'✗ OW — خارج الضمان'} — ${r.jobNo||''} (${deviceLabel(r)})\nIMEI: ${r.imei||'-'}\n\nملاحظة (اختياري):`, `${inW?'UW — In warranty':'OW — Out of warranty'} — ${r.jobNo||''}\n\nNote (optional):`), inW?'':TT('مو من ستوكنا','not our stock'));
+  if(note===null) return;
+  const now = new Date().toISOString();
+  Object.assign(r.wc, {st:res, okBy:currentActorName(), okAt:now, note:(note||'').trim()});
+  r.warrantyStatus = inW ? WARRANTY_STATUSES[0] : WARRANTY_STATUSES[1];
+  r.updatedAt = now; saveRepairs();
+  pushNotif(notifTo(r.branchId), 'wcheck', inW, TT(`چيك الضمان للجوب ${r.jobNo||''} (${deviceLabel(r)}): ${inW?'UW ✓ ضمن الضمان — كمّل الجوب':'OW ✗ خارج الضمان — الجوب صار على حساب الزبون'}${r.wc.note?' · '+r.wc.note:''}`, `Warranty check for ${r.jobNo||''}: ${inW?'UW':'OW'}${r.wc.note?' · '+r.wc.note:''}`), {jobId:r.id});
+  logAudit('wcheck_'+res, authRole, currentActorName(), `${TT('چيك الضمان','Warranty check')}: ${r.jobNo||''} (${deviceLabel(r)}) IMEI ${r.imei||'-'} — ${inW?'UW':'OW'}${r.wc.note?' · '+r.wc.note:''}`);
+  render();
+}
+function wcReopen(id){
+  if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
+  const r = state.repairs.find(x=>x.id===id); if(!r || !r.wc) return;
+  if(!confirm(TT('ترجّع الطلب لقائمة الانتظار حتى ينعاد الچيك؟','Send this back to the waiting list to be checked again?'))) return;
+  r.wc = {st:'pending', at:new Date().toISOString(), by:currentActorName()}; r.warrantyStatus = WARRANTY_STATUSES[0];
+  r.updatedAt = r.wc.at; saveRepairs(); render();
+}
+function renderWCheck(){
+  const pend = wcPendingList().sort((a,b)=>String(a.wc.at).localeCompare(String(b.wc.at)));
+  const done = (state.repairs||[]).filter(r=>r.wc && (r.wc.st==='in' || r.wc.st==='out')).sort((a,b)=>String(b.wc.okAt||'').localeCompare(String(a.wc.okAt||''))).slice(0,60);
+  const act = r=>{ const k = actDigits(r.imei); const h = (typeof actMap!=='undefined' && actMap && k) ? actMap.get(k) : null; return r.notActive ? 'Not Active' : (h && h[0] ? fmtISODate(h[0]) : (r.activationDate ? fmtISODate(r.activationDate) : '-')); };
+  const age = r=>{ const m = Math.round((Date.now()-new Date(r.wc.at))/60000); return m<60 ? `${m} ${TT('د','min')}` : (m<1440 ? `${Math.round(m/60)} ${TT('س','h')}` : `${Math.round(m/1440)} ${TT('يوم','d')}`); };
+  return `<div class="panel">
+    <div class="panel-head"><h3>⏳ ${TT('بانتظار الچيك','Waiting for check')} (${pend.length})</h3></div>
+    ${pend.length ? `<div class="table-wrap"><table><thead><tr><th>${TT('الجوب','Job')}</th><th>${TT('الفرع','Branch')}</th><th>${TT('الجهاز','Device')}</th><th>IMEI</th><th>${TT('التفعيل','Activation')}</th><th>${TT('العطل','Fault')}</th><th>${TT('من','Waiting')}</th><th></th></tr></thead><tbody>
+      ${pend.map(r=>`<tr><td class="mono">${authRole==='admin'?`<a href="#" onclick="openRepairModal('${r.id}');return false;">${attrSafe(r.jobNo||'-')}</a>`:attrSafe(r.jobNo||'-')}</td><td>${attrSafe(branchName(r.branchId))}</td><td>${attrSafe(deviceLabel(r))}${r.swapKind||isSwapRepair(r)?' <span class="status-badge">SWAP</span>':''}</td>
+        <td class="mono">${attrSafe(r.imei||'-')}</td><td class="mono">${act(r)}</td><td style="font-size:12px;">${attrSafe(r.issue||'')}</td><td>${age(r)}</td>
+        <td style="white-space:nowrap;"><button class="btn btn-sm btn-primary" onclick="wcDecide('${r.id}','in')" title="${TT('ضمن الضمان','Under warranty')}">✓ UW</button> <button class="btn btn-sm btn-danger" onclick="wcDecide('${r.id}','out')" title="${TT('خارج الضمان','Out of warranty')}">✗ OW</button></td></tr>`).join('')}
+    </tbody></table></div>` : `<p style="color:var(--muted);font-size:13px;">${TT('ماكو طلبات بالانتظار.','No requests waiting.')}</p>`}
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>${TT('آخر الچيكات','Recent checks')}</h3></div>
+    ${done.length ? `<div class="table-wrap"><table><thead><tr><th>${TT('الجوب','Job')}</th><th>${TT('الفرع','Branch')}</th><th>${TT('الجهاز','Device')}</th><th>IMEI</th><th>${TT('النتيجة','Result')}</th><th>${TT('ملاحظة','Note')}</th><th>${TT('چيكها','By')}</th><th>${TT('الوقت','When')}</th>${authRole==='admin'?'<th></th>':''}</tr></thead><tbody>
+      ${done.map(r=>`<tr><td class="mono">${attrSafe(r.jobNo||'-')}</td><td>${attrSafe(branchName(r.branchId))}</td><td>${attrSafe(deviceLabel(r))}</td><td class="mono">${attrSafe(r.imei||'-')}</td><td>${wcBadge(r)}</td><td style="font-size:12px;">${attrSafe(r.wc.note||'')}</td><td>${attrSafe(r.wc.okBy||'')}</td><td style="font-size:12px;">${r.wc.okAt?fmtDateTime(r.wc.okAt):''}</td>${authRole==='admin'?`<td><button class="btn btn-sm" onclick="wcReopen('${r.id}')">↺</button></td>`:''}</tr>`).join('')}
+    </tbody></table></div>` : `<p style="color:var(--muted);font-size:13px;">-</p>`}
+  </div>`;
+}
+
 async function loadAll(){
   sync.driveIntent = driveConfigured() && lsGet('drive_connected')==='1';
   if(sync.driveIntent && !driveReady){ try{ await acquireDriveToken(true); }catch(e){} }
@@ -6445,7 +6653,7 @@ async function loadAll(){
   await restoreSession();
   if(authRole==='branch' && !state.branches.find(b=>b.id===state.authBranchId)){ authRole = null; state.authBranchId = null; }
   state.currentBranch = authRole==='branch' ? state.authBranchId : (authRole==='warehouse' ? MAIN_WH_ID : 'all');
-  if(authRole==='warehouse' && !['inventory','transfers','items','stockcount','swaps','reports','defects'].includes(state.page)) state.page = 'inventory';
+  if(authRole==='warehouse' && !['inventory','transfers','items','stockcount','swaps','reports','defects','wcheck'].includes(state.page)) state.page = 'inventory';
   if(needsBranchSave) saveBranches();
   if(needsRepairSave) saveRepairs();
   { let catChanged = false; state.repairs.forEach(r=>{ if(r.deviceBrand && ensureCatalogModel(r.deviceBrand, r.deviceModel)) catChanged = true; }); if(catChanged) saveDeviceCatalog(); }
@@ -7180,8 +7388,8 @@ function openRepairModal(id){
       <div class="form-row" style="margin:0"><label>${TT('اسم البراند','Brand name')} *</label><input id="f_brandOther" placeholder="${TT('مثال: Samsung، Xiaomi، Tecno','e.g. Samsung, Xiaomi, Tecno')}"></div>
       <div class="form-row" style="margin:0"><label>${TT('الموديل','Model')} *</label><input id="f_modelOther" placeholder="${TT('مثال: A15','e.g. A15')}"></div>
     </div>
-    <div class="form-row"><label>IMEI</label><input id="f_imei" value="${editing?(editing.imei||''):''}" placeholder="${TT('15 رقم — من *#06# أو الكارتونة (إجباري للضمان، اختياري خارج الضمان)','15 digits — from *#06# or the box (required for warranty jobs, optional out of warranty)')}" maxlength="17" class="mono" oninput="updateImeiInfo()" inputmode="numeric"></div>
-    <div id="imeiInfo"></div>
+    <div class="form-row"><label>IMEI</label><input id="f_imei" value="${editing?(editing.imei||''):''}" placeholder="${TT('15 رقم — من *#06# أو الكارتونة (إجباري للضمان، اختياري خارج الضمان)','15 digits — from *#06# or the box (required for warranty jobs, optional out of warranty)')}" maxlength="17" class="mono" oninput="updateImeiInfo();actApply()" inputmode="numeric"></div>
+    <div id="imeiInfo"></div><div id="actInfo"></div>
     <div class="form-row"><label>${TT('تاريخ ووقت الاستلام · Received','Received on · تاريخ ووقت الاستلام')}</label>
       <input id="f_receivedAt" type="datetime-local" value="${toLocalDT(editing ? editing.createdAt : new Date().toISOString())}" ${authRole==='admin'?'':'readonly'} title="${authRole==='admin'?TT('يتعبّى تلقائياً؛ المدير يكدر يصححه','Filled automatically; the admin can correct it'):TT('يتعبّى تلقائياً وقت فتح الجوب','Filled automatically when the job is opened')}"></div>
     <div class="form-row"><label>${TT('نوع العطل (اختار واحد أو أكثر)','Fault type (choose one or more)')}</label>
@@ -7194,6 +7402,7 @@ function openRepairModal(id){
     </div>
     <div class="form-row"><label>${T('warrantyStatus')} <span style="color:var(--red);">*</span></label>
       ${(()=>{ const cur = editing ? (editing.warrantyStatus||WARRANTY_STATUSES[0]) : ''; return `<input type="hidden" id="f_warranty" value="${cur}">
+      ${editing && editing.wc && editing.wc.st!=='cancel' ? `<div style="margin-bottom:6px;">${wcBadge(editing)}${editing.wc.note?` <span style="font-size:12px;color:var(--muted);">${attrSafe(editing.wc.note)}</span>`:''}${editing.wc.okBy?` <span style="font-size:11.5px;color:var(--muted);">— ${attrSafe(editing.wc.okBy)}</span>`:''}</div>` : ''}
       <div class="warranty-toggle" id="warrantyToggle" role="group">
         <button type="button" class="btn ${cur===WARRANTY_STATUSES[0]?'btn-primary':''}" data-w="${WARRANTY_STATUSES[0]}" onclick="setWarrantyChoice(this.dataset.w)">${icon('check')} ${TT('ضمن الضمان (مجاني — ينطالب من الشركة)','In warranty (free — claimed from the brand)')}</button>
         <button type="button" class="btn ${cur===WARRANTY_STATUSES[1]?'btn-primary':''}" data-w="${WARRANTY_STATUSES[1]}" onclick="setWarrantyChoice(this.dataset.w)">${TT('خارج الضمان (على حساب الزبون)','Out of warranty (customer pays)')}</button>
@@ -7296,7 +7505,7 @@ function openRepairModal(id){
   renderModalPhotos();
   fillModelOptions(editing ? editing.deviceModel : '');
   updateWarrantyInfo(false);
-  updateImeiInfo();
+  updateImeiInfo(); actApply(true);
   updateCustInfo();
   updateCostBox();
   updateSwapRule();
@@ -7417,6 +7626,11 @@ function setBoardAction(v){
 function modalHasBoardPart(){ return modalPartsUsed.some(p=>{ const inv = state.inventory.find(x=>x.id===p.invId); return inv && partTypeOf(inv)==='بوردة رئيسية'; }); }
 function setWarrantyChoice(v){
   const w = document.getElementById('f_warranty'); if(!w) return;
+  { const rj = modalCtx && modalCtx.id ? state.repairs.find(x=>x.id===modalCtx.id) : null;
+    if(authRole!=='admin' && rj && rj.wc && (rj.wc.st==='in' || rj.wc.st==='out')){
+      const fixed = rj.wc.st==='in' ? WARRANTY_STATUSES[0] : WARRANTY_STATUSES[1];
+      if(v!==fixed){ alert(TT('حالة الضمان محددة من قسم چيك الضمان وما تتغير.','The warranty status was set by the warranty-check desk.')); v = fixed; }
+    } }
   w.value = v;
   document.querySelectorAll('#warrantyToggle button').forEach(b=>b.classList.toggle('btn-primary', b.dataset.w===v));
   updateCostBox();
@@ -7464,6 +7678,11 @@ function addModalPart(byId){
   if(qty<=0) return false;
   const inv = state.inventory.find(p=>p.id===invId);
   if(!inv) return false;
+  if(authRole!=='admin' && !isModalOutWarranty()){
+    const rj = modalCtx.id ? state.repairs.find(x=>x.id===modalCtx.id) : null;
+    const needs = !rj || String(rj.createdAt||'')>=WC_START;
+    if(needs && !(rj && rj.wc && rj.wc.st==='in')){ alert(rj && rj.wc && rj.wc.st==='pending' ? TT('الجهاز بانتظار چيك الضمان. ما يصير تصرف قطع ضمان قبل ما يجي الجواب.','The device is waiting for the warranty check. Parts can be issued after the answer.') : TT('جهاز ضمن الضمان: احفظ الجوب أول حتى ينرسل لچيك الضمان، وتصرف القطع بعد ما يجي الجواب.','In-warranty device: save the job first so it goes to the warranty check; issue parts after the answer.')); return false; }
+  }
   // the same part more than once: only after the admin approves the extra quantity.
   // two different parts of one type (e.g. main + rear screen): the technician confirms.
   const sameTot = modalPartsUsed.filter(p=>p.invId===invId && p.rm!=='pending').reduce((s,p)=>s+(Number(p.qty)||0),0) + qty;
@@ -7748,6 +7967,13 @@ async function saveRepair(id){
     }
   }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.rm==='pending')){ alert(TT('بالجوب قطعة طلبت حذفها وبانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة، أو اضغط «تراجع».','A part removal is waiting for admin approval. Wait for it or press Undo.')); return; }
+  if(authRole!=='admin' && prevRec && prevRec.wc){
+    const wst = prevRec.wc.st;
+    if(wst==='out' && warrantyStatus===WARRANTY_STATUSES[0]){ alert(TT('قسم چيك الضمان حدد هذا الجهاز «خارج الضمان». ما يصير ترجعه ضمن الضمان.','The warranty-check desk marked this device out of warranty.')); return; }
+    if(wst==='pending' && warrantyStatus===WARRANTY_STATUSES[0] && [ST.DONE, ST.READY, ST.DELIV].includes(status)){ alert(TT('الجهاز بانتظار چيك الضمان. ما يصير تخلص الجوب قبل ما يجي الجواب.','The device is waiting for the warranty check. Complete the job after the answer.')); return; }
+  }
+  if(authRole!=='admin' && warrantyStatus===WARRANTY_STATUSES[0] && !(prevRec && prevRec.wc && prevRec.wc.st==='in') && (!prevRec || String(prevRec.createdAt||'')>=WC_START) && [ST.DONE, ST.READY, ST.DELIV].includes(status) && !(prevRec && prevRec.wc && prevRec.wc.st==='pending')){
+    alert(TT('جهاز ضمن الضمان لازم يروح لچيك الضمان أول. احفظ الجوب بحالة ثانية حتى ينرسل الطلب.','An in-warranty device must go to the warranty check first. Save the job with another status so the request is sent.')); return; }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.dq==='pending')){ alert(TT('بالجوب كمية إضافية من نفس القطعة بانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة، أو احذف السطر المعلق.','An extra quantity of the same part is waiting for admin approval. Complete the job after approval, or delete that line.')); return; }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.xm==='pending')){ alert(TT('بالجوب قطعة لموديل ثاني بانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة.','A part from another model is waiting for admin approval. The job cannot be completed before that.')); return; }
   // a job already completed / delivered cannot lose its parts or its IMEI
@@ -7806,6 +8032,14 @@ async function saveRepair(id){
     if(rs.length){ rs.forEach(p=>p.rmLogged = true);
       logAudit('partrm_request', authRole, currentActorName(), `${TT('طلب حذف قطعة من جوب','Part removal request')}: ${r.jobNo||''} (${deviceLabel(r)}) — ${rs.map(p=>p.name).join('، ')}`);
       pushNotif({role:'admin', branchId:''}, 'partrm', null, TT(`${branchName(r.branchId)} يطلب حذف ${rs.map(p=>p.name).join('، ')} من الجوب ${r.jobNo||''} (${deviceLabel(r)})`, `${branchName(r.branchId)} asks to remove ${rs.map(p=>p.name).join(', ')} from ${r.jobNo||''}`), {jobId:r.id}); } }
+  // v2026.12.11 — warranty check request
+  if(wcNeeded(r) && (!r.wc || r.wc.st==='cancel')){
+    r.wc = {st:'pending', at:new Date().toISOString(), by:currentActorName()};
+    logAudit('wcheck_request', authRole, currentActorName(), `${TT('طلب چيك ضمان','Warranty check request')}: ${r.jobNo||''} (${deviceLabel(r)}) IMEI ${r.imei||'-'}`);
+    const msg = TT(`${branchName(r.branchId)}: طلب چيك ضمان للجوب ${r.jobNo||''} — ${deviceLabel(r)} · IMEI ${r.imei||'-'}`, `${branchName(r.branchId)}: warranty check for ${r.jobNo||''} — ${deviceLabel(r)}`);
+    pushNotif({role:'warehouse', branchId:''}, 'wcheck', null, msg, {page:'wcheck', jobId:r.id});
+    pushNotif({role:'admin', branchId:''}, 'wcheck', null, msg, {page:'wcheck', jobId:r.id});
+  } else if(r.wc && r.wc.st==='pending' && r.warrantyStatus!==WARRANTY_STATUSES[0]){ r.wc.st = 'cancel'; r.wc.cancelAt = new Date().toISOString(); }
   { const ds = (r.partsUsed||[]).filter(p=>p.dq==='pending' && !p.dqLogged);
     if(ds.length){ ds.forEach(p=>p.dqLogged = true);
       logAudit('dupq_request', authRole, currentActorName(), `${TT('طلب صرف نفس القطعة أكثر من مرة','Same part more than once request')}: ${r.jobNo||''} (${deviceLabel(r)}) — ${ds.map(p=>p.name+' +'+p.qty).join('، ')}`);
@@ -11497,7 +11731,7 @@ Object.assign(AUDIT_ACTION_LABELS, {catalog_add:'auditActionCatalog', catalog_ed
 ICONS.items = '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>';
 ICONS.count = '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="m9 13 2 2 4-4"/>';
 
-loadAll();
+loadAll().then(()=>setTimeout(()=>actLoad(),1200));
 </script>
 
 
