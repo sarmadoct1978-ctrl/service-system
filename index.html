@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.11', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.11c', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1572,7 +1572,7 @@ function renderInner(){
     stockcount:[TT('الجرد','Stock count'),TT('جرد قطع الغيار للمخزن الرئيسي وكل فرع','Spare parts count for the main warehouse and each branch')],
     defects:[TT('العاطل والتفكيك','Defective & teardown'),TT('القطع والأجهزة العاطلة بذمة الفروع، إرسالها للمخزن، وأجهزة التفكيك','Defective parts and devices owed by branches, returns to the warehouse, and teardown devices')],
     accounts:[TT('💰 الحسابات','💰 Accounts'),TT('المقبوضات، قاصة الفروع وتسليمها، المصاريف، الديون والربح','Receipts, branch cash boxes and hand-overs, expenses, debts and profit')],
-    wcheck:[TT('چيك الضمان','Warranty check'),TT('الأجهزة اللي فتحتلها الفروع جوب «ضمن الضمان»: چيكها بسستم الشركة وحدد ضمن الضمان لو خارج الضمان','In-warranty jobs opened by the branches: check them in the company system and mark in or out of warranty')],
+    wcheck:[TT('چيك الضمان','Warranty check'),TT('كل جهاز من براندات ميدان ينستلم بالفروع: چيكه بسستم الشركة — «ضمان ميدان» إذا من ستوكنا، «خارجي» إذا مو من ستوكنا (يتحول خارج الضمان). الفني يبدي التشخيص بعد جوابك.','Every Al-Maidan-brand device received: check it in the company system — Al-Maidan stock, or External (becomes out of warranty). The technician starts after your answer.')],
     claims:[TT('مطالبات الضمان','Warranty claims'),TT('كلفة الصيانة داخل الضمان اللي تنطالب بيها الشركة أو الموزع','In-warranty repair costs to claim from the brand or distributor')],
   };
   if(!titles[state.page] || (state.page==='claims' && authRole!=='admin') || (state.page==='accounts' && !canAccounts()) || (state.page==='wcheck' && authRole!=='admin' && authRole!=='warehouse')) state.page = authRole==='warehouse' ? 'inventory' : 'dashboard';
@@ -4804,7 +4804,7 @@ function exportAuditLogExcel(){
 
 function renderBranches(){
   const list = state.branches;
-  return actPanelHtml() + `
+  return actPanelHtml() + mdBrandsPanelHtml() + `
     <div class="panel">
       <div class="panel-head"><h3>${T('adminAccountTitle')}</h3></div>
       <div class="form-2col">
@@ -6496,50 +6496,70 @@ function actApply(onOpen){
    mark it in / out of warranty. The branch then gets a notification; until then it
    cannot issue parts or complete the job, and after it the warranty status is locked.
    ===================================================================== */
-const WC_START = '2026-12-09';
-function wcNeeded(r){ return !!r && r.warrantyStatus===WARRANTY_STATUSES[0] && String(r.createdAt||'')>=WC_START && r.status!==CANCELLED_STATUS; }
+const WC_START = '2026-12-09';   // v2026.12.11b: the desk decides only «ضمان ميدان» (our stock) or «خارجي»
+// v2026.12.11c — every device of an Al-Maidan brand is checked at reception, before the technician starts
+const DEFAULT_MD_BRANDS = ['Oukitel','Infinix','ZTE'];
+function mdBrands(){ return Array.isArray(serviceLists && serviceLists.mdBrands) ? serviceLists.mdBrands : DEFAULT_MD_BRANDS; }
+function isMdBrand(b){ const k = String(b||'').trim().toLowerCase(); return !!k && mdBrands().some(x=>String(x).trim().toLowerCase()===k); }
+function wcInScope(r){ return !!r && String(r.createdAt||'')>=WC_START && r.status!==CANCELLED_STATUS; }
+function wcNeeded(r){ return wcInScope(r) && isMdBrand(r.deviceBrand); }
+function toggleMdBrand(b, on){
+  if(authRole!=='admin') return;
+  ensureServiceLists();
+  const cur = new Set(mdBrands()); if(on) cur.add(b); else cur.delete(b);
+  serviceLists.mdBrands = [...cur]; queueSave('serviceLists');
+  logAudit('md_brands', authRole, currentActorName(), `${TT('براندات ميدان','Al-Maidan brands')}: ${serviceLists.mdBrands.join('، ')}`);
+  render();
+}
+function mdBrandsPanelHtml(){
+  if(authRole!=='admin') return '';
+  const all = [...new Set([...catalogBrands(), ...mdBrands()])];
+  return `<div class="panel"><div class="panel-head"><h3>🏷 ${TT('براندات ميدان (تروح لچيك الضمان)','Al-Maidan brands (sent to the warranty check)')}</h3></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;">${all.map(b=>`<label style="display:flex;gap:6px;align-items:center;font-size:13.5px;"><input type="checkbox" ${isMdBrand(b)?'checked':''} onchange="toggleMdBrand('${attrSafe(b)}', this.checked)"> ${attrSafe(b)}</label>`).join('')}</div>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">${TT('أجهزة هاي البراندات تروح لچيك الضمان (آمنة) وقت الاستلام. باقي البراندات تنحسب «خارجي» وخارج الضمان تلقائياً.','Devices of these brands go to the warranty check at reception. Other brands are treated as external, out of warranty.')}</p></div>`;
+}
 function wcState(r){ return r && r.wc ? r.wc.st : ''; }            // '' | pending | in | out | cancel
 function wcPendingList(){ return (state.repairs||[]).filter(r=>wcState(r)==='pending' && r.status!==CANCELLED_STATUS); }
 function wcCount(){ return (authRole==='admin' || authRole==='warehouse') ? wcPendingList().length : 0; }
 function wcBadge(r){
   const s = wcState(r);
   if(s==='pending') return `<span class="status-badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">⏳ ${TT('بانتظار چيك الضمان','Awaiting warranty check')}</span>`;
-  if(s==='in') return `<span class="status-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">✓ <b>UW</b> · ${TT('ضمن الضمان (چيك)','In warranty (checked)')}</span>`;
-  if(s==='out') return `<span class="status-badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;">✗ <b>OW</b> · ${TT('خارج الضمان (چيك)','Out of warranty (checked)')}</span>`;
+  if(s==='in') return `<span class="status-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">✓ ${TT('ضمان ميدان — من ستوكنا','Al-Maidan stock')}</span>`;
+  if(s==='out') return `<span class="status-badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;">✗ ${TT('خارجي — مو من ستوكنا (خارج الضمان)','External — not our stock (out of warranty)')}</span>`;
   return '';
 }
 function wcDecide(id, res){
   if(authRole!=='admin' && authRole!=='warehouse'){ alert(T('alertNoPermission')); return; }
   const r = state.repairs.find(x=>x.id===id); if(!r || !r.wc) return;
   const inW = res==='in';
-  const note = prompt(TT(`${inW?'✓ UW — ضمن الضمان':'✗ OW — خارج الضمان'} — ${r.jobNo||''} (${deviceLabel(r)})\nIMEI: ${r.imei||'-'}\n\nملاحظة (اختياري):`, `${inW?'UW — In warranty':'OW — Out of warranty'} — ${r.jobNo||''}\n\nNote (optional):`), inW?'':TT('مو من ستوكنا','not our stock'));
+  const note = prompt(TT(`${inW?'✓ ضمان ميدان (من ستوكنا)':'✗ خارجي (مو من ستوكنا) — الجوب يتحول خارج الضمان'} — ${r.jobNo||''} (${deviceLabel(r)})\nIMEI: ${r.imei||'-'}\n\nملاحظة (اختياري):`, `${inW?'Al-Maidan stock':'External — the job becomes out of warranty'} — ${r.jobNo||''}\n\nNote (optional):`), '');
   if(note===null) return;
   const now = new Date().toISOString();
   Object.assign(r.wc, {st:res, okBy:currentActorName(), okAt:now, note:(note||'').trim()});
-  r.warrantyStatus = inW ? WARRANTY_STATUSES[0] : WARRANTY_STATUSES[1];
+  if(!inW) r.warrantyStatus = WARRANTY_STATUSES[1];   // external device: repaired at the customer's cost
   r.updatedAt = now; saveRepairs();
-  pushNotif(notifTo(r.branchId), 'wcheck', inW, TT(`چيك الضمان للجوب ${r.jobNo||''} (${deviceLabel(r)}): ${inW?'UW ✓ ضمن الضمان — كمّل الجوب':'OW ✗ خارج الضمان — الجوب صار على حساب الزبون'}${r.wc.note?' · '+r.wc.note:''}`, `Warranty check for ${r.jobNo||''}: ${inW?'UW':'OW'}${r.wc.note?' · '+r.wc.note:''}`), {jobId:r.id});
-  logAudit('wcheck_'+res, authRole, currentActorName(), `${TT('چيك الضمان','Warranty check')}: ${r.jobNo||''} (${deviceLabel(r)}) IMEI ${r.imei||'-'} — ${inW?'UW':'OW'}${r.wc.note?' · '+r.wc.note:''}`);
+  pushNotif(notifTo(r.branchId), 'wcheck', inW, TT(`چيك الضمان للجوب ${r.jobNo||''} (${deviceLabel(r)}): ${inW?'✓ ضمان ميدان (من ستوكنا) — تكدر تبدي التشخيص':'✗ خارجي (مو من ستوكنا) — الجوب صار خارج الضمان على حساب الزبون، تكدر تبدي التشخيص'}${r.wc.note?' · '+r.wc.note:''}`, `Warranty check for ${r.jobNo||''}: ${inW?'Al-Maidan stock':'External — out of warranty'}${r.wc.note?' · '+r.wc.note:''}`), {jobId:r.id});
+  logAudit('wcheck_'+res, authRole, currentActorName(), `${TT('چيك الضمان','Warranty check')}: ${r.jobNo||''} (${deviceLabel(r)}) IMEI ${r.imei||'-'} — ${inW?TT('ضمان ميدان','Al-Maidan stock'):TT('خارجي','External')}${r.wc.note?' · '+r.wc.note:''}`);
   render();
 }
 function wcReopen(id){
   if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
   const r = state.repairs.find(x=>x.id===id); if(!r || !r.wc) return;
   if(!confirm(TT('ترجّع الطلب لقائمة الانتظار حتى ينعاد الچيك؟','Send this back to the waiting list to be checked again?'))) return;
-  r.wc = {st:'pending', at:new Date().toISOString(), by:currentActorName()}; r.warrantyStatus = WARRANTY_STATUSES[0];
+  r.wc = {st:'pending', at:new Date().toISOString(), by:currentActorName()};
   r.updatedAt = r.wc.at; saveRepairs(); render();
 }
 function renderWCheck(){
   const pend = wcPendingList().sort((a,b)=>String(a.wc.at).localeCompare(String(b.wc.at)));
-  const done = (state.repairs||[]).filter(r=>r.wc && (r.wc.st==='in' || r.wc.st==='out')).sort((a,b)=>String(b.wc.okAt||'').localeCompare(String(a.wc.okAt||''))).slice(0,60);
+  const done = (state.repairs||[]).filter(r=>r.wc && !r.wc.auto && (r.wc.st==='in' || r.wc.st==='out')).sort((a,b)=>String(b.wc.okAt||'').localeCompare(String(a.wc.okAt||''))).slice(0,60);
   const act = r=>{ const k = actDigits(r.imei); const h = (typeof actMap!=='undefined' && actMap && k) ? actMap.get(k) : null; return r.notActive ? 'Not Active' : (h && h[0] ? fmtISODate(h[0]) : (r.activationDate ? fmtISODate(r.activationDate) : '-')); };
   const age = r=>{ const m = Math.round((Date.now()-new Date(r.wc.at))/60000); return m<60 ? `${m} ${TT('د','min')}` : (m<1440 ? `${Math.round(m/60)} ${TT('س','h')}` : `${Math.round(m/1440)} ${TT('يوم','d')}`); };
   return `<div class="panel">
     <div class="panel-head"><h3>⏳ ${TT('بانتظار الچيك','Waiting for check')} (${pend.length})</h3></div>
-    ${pend.length ? `<div class="table-wrap"><table><thead><tr><th>${TT('الجوب','Job')}</th><th>${TT('الفرع','Branch')}</th><th>${TT('الجهاز','Device')}</th><th>IMEI</th><th>${TT('التفعيل','Activation')}</th><th>${TT('العطل','Fault')}</th><th>${TT('من','Waiting')}</th><th></th></tr></thead><tbody>
+    ${pend.length ? `<div class="table-wrap"><table><thead><tr><th>${TT('الجوب','Job')}</th><th>${TT('الفرع','Branch')}</th><th>${TT('الجهاز','Device')}</th><th>IMEI</th><th>${TT('التفعيل','Activation')}</th><th>${TT('العطل','Fault')}</th><th>${TT('الفرع حدده','Branch set')}</th><th>${TT('من','Waiting')}</th><th></th></tr></thead><tbody>
       ${pend.map(r=>`<tr><td class="mono">${authRole==='admin'?`<a href="#" onclick="openRepairModal('${r.id}');return false;">${attrSafe(r.jobNo||'-')}</a>`:attrSafe(r.jobNo||'-')}</td><td>${attrSafe(branchName(r.branchId))}</td><td>${attrSafe(deviceLabel(r))}${r.swapKind||isSwapRepair(r)?' <span class="status-badge">SWAP</span>':''}</td>
-        <td class="mono">${attrSafe(r.imei||'-')}</td><td class="mono">${act(r)}</td><td style="font-size:12px;">${attrSafe(r.issue||'')}</td><td>${age(r)}</td>
-        <td style="white-space:nowrap;"><button class="btn btn-sm btn-primary" onclick="wcDecide('${r.id}','in')" title="${TT('ضمن الضمان','Under warranty')}">✓ UW</button> <button class="btn btn-sm btn-danger" onclick="wcDecide('${r.id}','out')" title="${TT('خارج الضمان','Out of warranty')}">✗ OW</button></td></tr>`).join('')}
+        <td class="mono">${attrSafe(r.imei||'-')}</td><td class="mono">${act(r)}</td><td style="font-size:12px;">${attrSafe(r.issue||'')}</td><td style="font-size:12px;">${r.warrantyStatus===WARRANTY_STATUSES[0]?'UW':'OW'}</td><td>${age(r)}</td>
+        <td style="white-space:nowrap;"><button class="btn btn-sm btn-primary" onclick="wcDecide('${r.id}','in')" title="${TT('الجهاز من ستوك ميدان','Device is Al-Maidan stock')}">✓ ${TT('ضمان ميدان','Al-Maidan')}</button> <button class="btn btn-sm btn-danger" onclick="wcDecide('${r.id}','out')" title="${TT('مو من ستوكنا: يصير خارج الضمان','Not our stock: becomes out of warranty')}">✗ ${TT('خارجي','External')}</button></td></tr>`).join('')}
     </tbody></table></div>` : `<p style="color:var(--muted);font-size:13px;">${TT('ماكو طلبات بالانتظار.','No requests waiting.')}</p>`}
   </div>
   <div class="panel">
@@ -7627,9 +7647,8 @@ function modalHasBoardPart(){ return modalPartsUsed.some(p=>{ const inv = state.
 function setWarrantyChoice(v){
   const w = document.getElementById('f_warranty'); if(!w) return;
   { const rj = modalCtx && modalCtx.id ? state.repairs.find(x=>x.id===modalCtx.id) : null;
-    if(authRole!=='admin' && rj && rj.wc && (rj.wc.st==='in' || rj.wc.st==='out')){
-      const fixed = rj.wc.st==='in' ? WARRANTY_STATUSES[0] : WARRANTY_STATUSES[1];
-      if(v!==fixed){ alert(TT('حالة الضمان محددة من قسم چيك الضمان وما تتغير.','The warranty status was set by the warranty-check desk.')); v = fixed; }
+    if(authRole!=='admin' && rj && rj.wc && rj.wc.st==='out' && v!==WARRANTY_STATUSES[1]){
+      alert(TT('الجهاز خارجي (مو من ستوك ميدان) حسب چيك الضمان، فيبقى خارج الضمان.','The device is external (not Al-Maidan stock), so it stays out of warranty.')); v = WARRANTY_STATUSES[1];
     } }
   w.value = v;
   document.querySelectorAll('#warrantyToggle button').forEach(b=>b.classList.toggle('btn-primary', b.dataset.w===v));
@@ -7678,10 +7697,11 @@ function addModalPart(byId){
   if(qty<=0) return false;
   const inv = state.inventory.find(p=>p.id===invId);
   if(!inv) return false;
-  if(authRole!=='admin' && !isModalOutWarranty()){
+  if(authRole!=='admin'){
     const rj = modalCtx.id ? state.repairs.find(x=>x.id===modalCtx.id) : null;
-    const needs = !rj || String(rj.createdAt||'')>=WC_START;
-    if(needs && !(rj && rj.wc && rj.wc.st==='in')){ alert(rj && rj.wc && rj.wc.st==='pending' ? TT('الجهاز بانتظار چيك الضمان. ما يصير تصرف قطع ضمان قبل ما يجي الجواب.','The device is waiting for the warranty check. Parts can be issued after the answer.') : TT('جهاز ضمن الضمان: احفظ الجوب أول حتى ينرسل لچيك الضمان، وتصرف القطع بعد ما يجي الجواب.','In-warranty device: save the job first so it goes to the warranty check; issue parts after the answer.')); return false; }
+    const brandNow = (document.getElementById('f_deviceBrand')||{}).value || (rj && rj.deviceBrand) || '';
+    const needs = isMdBrand(brandNow) && (!rj || String(rj.createdAt||'')>=WC_START);
+    if(needs && !(rj && rj.wc && (rj.wc.st==='in' || rj.wc.st==='out'))){ alert(rj && rj.wc && rj.wc.st==='pending' ? TT('الجهاز بانتظار چيك الضمان. ما يصير تصرف قطع قبل ما يجي الجواب.','The device is waiting for the warranty check. Parts can be issued after the answer.') : TT('احفظ الجوب أول حتى ينرسل لچيك الضمان، وتصرف القطع بعد ما يجي الجواب.','Save the job first so it goes to the warranty check; issue parts after the answer.')); return false; }
   }
   // the same part more than once: only after the admin approves the extra quantity.
   // two different parts of one type (e.g. main + rear screen): the technician confirms.
@@ -7967,13 +7987,14 @@ async function saveRepair(id){
     }
   }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.rm==='pending')){ alert(TT('بالجوب قطعة طلبت حذفها وبانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة، أو اضغط «تراجع».','A part removal is waiting for admin approval. Wait for it or press Undo.')); return; }
-  if(authRole!=='admin' && prevRec && prevRec.wc){
-    const wst = prevRec.wc.st;
-    if(wst==='out' && warrantyStatus===WARRANTY_STATUSES[0]){ alert(TT('قسم چيك الضمان حدد هذا الجهاز «خارج الضمان». ما يصير ترجعه ضمن الضمان.','The warranty-check desk marked this device out of warranty.')); return; }
-    if(wst==='pending' && warrantyStatus===WARRANTY_STATUSES[0] && [ST.DONE, ST.READY, ST.DELIV].includes(status)){ alert(TT('الجهاز بانتظار چيك الضمان. ما يصير تخلص الجوب قبل ما يجي الجواب.','The device is waiting for the warranty check. Complete the job after the answer.')); return; }
+  if(authRole!=='admin'){
+    const wcj = prevRec ? prevRec : {createdAt: new Date().toISOString(), deviceBrand, status};
+    const wst = prevRec && prevRec.wc ? prevRec.wc.st : '';
+    if(wst==='out' && warrantyStatus===WARRANTY_STATUSES[0]){ alert(TT('الجهاز خارجي (مو من ستوك ميدان) حسب چيك الضمان. ما يصير يكون ضمن الضمان.','The device is external (not Al-Maidan stock); it cannot be in warranty.')); return; }
+    // the technician starts (diagnosis onward) only after the warranty check has answered
+    if(status!==ST.RECV && status!==CANCELLED_STATUS && wcInScope(Object.assign({}, wcj, {status})) && isMdBrand(deviceBrand) && !(wst==='in' || wst==='out')){
+      alert(TT('الجهاز بانتظار چيك الضمان (ضمان ميدان أو خارجي). احفظه بمرحلة «استلام»، وبعد ما يجي الجواب تكدر تحوله للتشخيص.','The device is waiting for the warranty check. Save it at «Received»; move it to diagnosis after the answer.')); return; }
   }
-  if(authRole!=='admin' && warrantyStatus===WARRANTY_STATUSES[0] && !(prevRec && prevRec.wc && prevRec.wc.st==='in') && (!prevRec || String(prevRec.createdAt||'')>=WC_START) && [ST.DONE, ST.READY, ST.DELIV].includes(status) && !(prevRec && prevRec.wc && prevRec.wc.st==='pending')){
-    alert(TT('جهاز ضمن الضمان لازم يروح لچيك الضمان أول. احفظ الجوب بحالة ثانية حتى ينرسل الطلب.','An in-warranty device must go to the warranty check first. Save the job with another status so the request is sent.')); return; }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.dq==='pending')){ alert(TT('بالجوب كمية إضافية من نفس القطعة بانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة، أو احذف السطر المعلق.','An extra quantity of the same part is waiting for admin approval. Complete the job after approval, or delete that line.')); return; }
   if([ST.DONE, ST.READY, ST.DELIV].includes(status) && modalPartsUsed.some(p=>p.xm==='pending')){ alert(TT('بالجوب قطعة لموديل ثاني بانتظار موافقة المدير. ما يصير تخلص الجوب قبل الموافقة.','A part from another model is waiting for admin approval. The job cannot be completed before that.')); return; }
   // a job already completed / delivered cannot lose its parts or its IMEI
@@ -8033,13 +8054,17 @@ async function saveRepair(id){
       logAudit('partrm_request', authRole, currentActorName(), `${TT('طلب حذف قطعة من جوب','Part removal request')}: ${r.jobNo||''} (${deviceLabel(r)}) — ${rs.map(p=>p.name).join('، ')}`);
       pushNotif({role:'admin', branchId:''}, 'partrm', null, TT(`${branchName(r.branchId)} يطلب حذف ${rs.map(p=>p.name).join('، ')} من الجوب ${r.jobNo||''} (${deviceLabel(r)})`, `${branchName(r.branchId)} asks to remove ${rs.map(p=>p.name).join(', ')} from ${r.jobNo||''}`), {jobId:r.id}); } }
   // v2026.12.11 — warranty check request
+  if(wcInScope(r) && !isMdBrand(r.deviceBrand) && (!r.wc || r.wc.st==='cancel' || (r.wc.st==='pending'))){
+    r.wc = {st:'out', auto:true, at:new Date().toISOString(), okAt:new Date().toISOString(), okBy:TT('تلقائي','auto'), note:TT('براند خارجي','external brand')};
+    r.warrantyStatus = WARRANTY_STATUSES[1];
+  } else if(wcNeeded(r) && r.wc && r.wc.auto){ delete r.wc; }
   if(wcNeeded(r) && (!r.wc || r.wc.st==='cancel')){
     r.wc = {st:'pending', at:new Date().toISOString(), by:currentActorName()};
     logAudit('wcheck_request', authRole, currentActorName(), `${TT('طلب چيك ضمان','Warranty check request')}: ${r.jobNo||''} (${deviceLabel(r)}) IMEI ${r.imei||'-'}`);
-    const msg = TT(`${branchName(r.branchId)}: طلب چيك ضمان للجوب ${r.jobNo||''} — ${deviceLabel(r)} · IMEI ${r.imei||'-'}`, `${branchName(r.branchId)}: warranty check for ${r.jobNo||''} — ${deviceLabel(r)}`);
+    const msg = TT(`${branchName(r.branchId)}: جهاز جديد بالاستلام — چيك ضمان ميدان لو خارجي · ${r.jobNo||''} — ${deviceLabel(r)} · IMEI ${r.imei||'-'}`, `${branchName(r.branchId)}: warranty check for ${r.jobNo||''} — ${deviceLabel(r)}`);
     pushNotif({role:'warehouse', branchId:''}, 'wcheck', null, msg, {page:'wcheck', jobId:r.id});
     pushNotif({role:'admin', branchId:''}, 'wcheck', null, msg, {page:'wcheck', jobId:r.id});
-  } else if(r.wc && r.wc.st==='pending' && r.warrantyStatus!==WARRANTY_STATUSES[0]){ r.wc.st = 'cancel'; r.wc.cancelAt = new Date().toISOString(); }
+  }
   { const ds = (r.partsUsed||[]).filter(p=>p.dq==='pending' && !p.dqLogged);
     if(ds.length){ ds.forEach(p=>p.dqLogged = true);
       logAudit('dupq_request', authRole, currentActorName(), `${TT('طلب صرف نفس القطعة أكثر من مرة','Same part more than once request')}: ${r.jobNo||''} (${deviceLabel(r)}) — ${ds.map(p=>p.name+' +'+p.qty).join('، ')}`);
