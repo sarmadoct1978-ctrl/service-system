@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.12', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.12b', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.12', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.12b', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -6881,7 +6881,20 @@ function addMove(invId, d, why, ref, id){
   recomputeQty();
   return true;
 }
+// 🧩 one stock row per code (and colour) per location: a second «new» row for the same code lands on the row that is already there
+function stockTwinOf(fields, exceptId){
+  if(!fields || fields.defective) return null;
+  const k = normCode(fields.code); if(!k) return null;
+  const col = String(fields.color||'').trim().toLowerCase();
+  return (state.inventory||[]).find(p=>p.id!==exceptId && p.branchId===fields.branchId && !p.defective && normCode(p.code)===k && String(p.color||'').trim().toLowerCase()===col) || null;
+}
 function newStockItem(fields, initialQty, why){
+  const twin = stockTwinOf(fields);
+  if(twin){
+    for(const [f,v] of Object.entries(fields||{})){ if(v!==undefined && v!==null && v!=='' && v!==0 && (twin[f]===undefined || twin[f]===null || twin[f]==='' || twin[f]===0)) twin[f] = v; }
+    if(initialQty) addMove(twin.id, initialQty, why||'add');
+    return twin;
+  }
   const item = Object.assign({id:uid(), threshold:0, costPrice:0, sellPrice:0, brand:''}, fields, {qty:0, qty0:0});
   state.inventory.push(item);
   if(initialQty) addMove(item.id, initialQty, why||'add');
@@ -8987,6 +9000,7 @@ function renderInventory(){
       ${authRole==='branch' ? `<button class="btn" onclick="setPage('transfers')">${icon('transfer')} ${T('requestFromMainBtn')}</button>` : ''}
       ${authRole==='admin'?`<input type="file" id="codeFixInput" accept=".xlsx,.xls" style="display:none" onchange="applyCodeFixExcel(event)"><button class="btn" onclick="document.getElementById('priceExcelInputInv').click()" title="${TT('يحط سعر البيع والشراء بالأصناف وبكل المخازن للقطع اللي بنفس الكود','Sets sell and buy prices by code everywhere')}">💰 ${TT('تحديث الأسعار (Excel)','Update prices (Excel)')}</button><input type="file" id="priceExcelInputInv" accept=".xlsx,.xls" style="display:none" onchange="applyPriceExcel(event)"><button class="btn" onclick="document.getElementById('codeFixInput').click()" title="${TT('يبدل أكواد وأسماء القطع لأكواد المصنع من ملف المطابقة. الكميات ما تتغير.','Replace part codes and names with factory codes from the matching file. Quantities do not change.')}">🔧 ${TT('تصحيح الأكواد (Excel)','Fix codes (Excel)')}</button>`:''}
       ${authRole==='admin'?`<button class="btn" style="border-color:var(--red);color:var(--red);" onclick="resetInventoryQty()">${icon('del')} ${TT('تصفير الكميات','Reset quantities')}</button>`:''}
+      ${authRole==='admin'&&stockDupGroups().length?`<button class="btn" style="border-color:#d97706;color:#b45309;" onclick="openStockDupMerge()">🧹 ${TT('أصناف مكررة','Duplicate items')} (${stockDupGroups().length})</button>`:''}
       ${manage?`<button class="btn btn-primary" onclick="openPartModal()">${icon('plus')} ${T('addPart')}</button>`:authRole==='branch'?`<button class="btn btn-primary" onclick="openPartModal()">${icon('plus')} ${T('addPart')}</button>`:''}
       ${manage?`<button class="btn" onclick="openBulkThresholdModal()" title="${TT('تحديد متى تعتبر القطعة منخفضة','Set when a part counts as low stock')}">${icon('edit')} ${TT('حد النقص','Low-stock limit')}</button>`:''}
     </div>
@@ -9025,10 +9039,66 @@ function renderInventory(){
     </div>`;
 }
 const MOVE_LABELS = {
+  dup_merge:['دمج صنف مكرر','Duplicate merged'],
   legacy:['استخدام قديم بجوب','Legacy job use'], job_use:['صرف لجوب','Used in job'], job_return:['رجوع من جوب','Returned from job'],
   transfer_out:['تحويل صادر','Transfer out'], transfer_in:['تحويل وارد','Transfer in'], transfer_back:['رجوع تحويل (رفض الاستلام)','Transfer returned (refused)'], issue:['صرف','Issued'], adjust:['تعديل يدوي','Manual adjust'],
   count:['جرد / تصحيح','Count correction'], count_edit:['تعديل جرد معتمد','Approved count edited'], transfer_delete:['مسح تحويل (إرجاع للمرسل)','Transfer deleted (back to sender)'], restore:['استرجاع نسخة احتياطية','Backup restored'], reset:['تصفير الكميات (المدير)','Quantities reset (admin)'], add:['إضافة','Added'], import:['استيراد إكسل','Excel import'], defective_in:['جهاز عاطل (SWAP)','Defective in (SWAP)'], defective_out:['إلغاء جهاز عاطل','Defective removed'], def_ship:['نقل جهاز عاطل للمخزن','Defective device to warehouse'], teardown:['تفكيك جهاز عاطل','Defective device dismantled'], teardown_in:['قطعة من جهاز تفكيك','Part from teardown device']
 };
+// 🧹 Admin: rows that share a code (and colour) in one location become one row.
+// mode 'keep' = the row with the biggest quantity stays and the copies go (copies were counted twice);
+// mode 'sum'  = the copies' quantities are added onto the row that stays (two real items renamed to one code).
+function stockDupGroups(){
+  const g = new Map();
+  for(const p of (state.inventory||[])){
+    if(p.defective) continue;
+    const k = normCode(p.code); if(!k) continue;
+    const key = p.branchId+'|'+k+'|'+String(p.color||'').trim().toLowerCase();
+    if(!g.has(key)) g.set(key, []);
+    g.get(key).push(p);
+  }
+  return [...g.values()].filter(v=>v.length>1);
+}
+function stockRowInUse(id){
+  return (state.repairs||[]).some(r=>!isClosedStatus(r.status) && ((r.partsUsed||[]).some(x=>x.invId===id) || (r.pendingParts||[]).some(x=>x.invId===id) || r.swapInvId===id))
+      || (state.transfers||[]).some(t=>t.itemId===id && !['received','rejected','cancelled'].includes(t.status));
+}
+function mergeStockDups(mode, onlyIds){
+  const groups = stockDupGroups().filter(g=>!onlyIds || g.some(x=>onlyIds.has(x.id))); if(!groups.length) return {groups:0, removed:0, delta:0};
+  const moves = new Map(); for(const m of (state.stockMoves||[])) moves.set(m.invId, (moves.get(m.invId)||0)+1);
+  let removed = 0, delta = 0; const log = [];
+  for(const g of groups){
+    g.sort((a,b)=>(Number(b.qty)||0)-(Number(a.qty)||0) || (stockRowInUse(b.id)?1:0)-(stockRowInUse(a.id)?1:0) || (moves.get(b.id)||0)-(moves.get(a.id)||0));
+    const keep = g[0], rest = g.slice(1), ids = new Set(rest.map(x=>x.id));
+    const before = Number(keep.qty)||0;
+    if(mode==='sum'){ const add = rest.reduce((a,x)=>a+(Number(x.qty)||0),0); if(add){ addMove(keep.id, add, 'dup_merge', 'dup:'+rest.map(x=>x.id).join(',')); delta += add; } }
+    for(const x of rest){ for(const f of ['bin','model','partType','brand','costPrice','sellPrice','dealerPrice','threshold']) if((keep[f]===undefined||keep[f]===''||keep[f]===0||keep[f]===null) && x[f]) keep[f] = x[f]; if(x.pendingAdd && !keep.pendingAdd) keep.pendingAdd = x.pendingAdd; if(x.pendingPrice && !keep.pendingPrice) keep.pendingPrice = x.pendingPrice; }
+    // jobs and transfers that point at a copy now point at the row that stays
+    for(const r of (state.repairs||[])){
+      let ch = false;
+      for(const arr of [r.partsUsed||[], r.pendingParts||[]]) for(const l of arr) if(ids.has(l.invId)){ l.invId = keep.id; ch = true; }
+      if(ids.has(r.swapInvId)){ r.swapInvId = keep.id; ch = true; }
+      if(ids.has(r.defInvId)){ r.defInvId = keep.id; ch = true; }
+      if(ch) r.updatedAt = new Date().toISOString();
+    }
+    for(const t of (state.transfers||[])) if(ids.has(t.itemId)) t.itemId = keep.id;
+    state.inventory = state.inventory.filter(p=>!ids.has(p.id));
+    removed += rest.length;
+    if(log.length<60) log.push(`${locName(keep.branchId)} · ${keep.code}: ${[before, ...rest.map(x=>Number(x.qty)||0)].join('+')} → ${mode==='sum' ? before + rest.reduce((a,x)=>a+(Number(x.qty)||0),0) : before}`);
+  }
+  saveInventory(); saveRepairs(); saveTransfers(); if(delta) saveStockMoves();
+  logAudit('stock_dup_merge', authRole, currentActorName(), `${TT('دمج أصناف مكررة','Duplicate items merged')} (${mode==='sum'?TT('جمع الكميات','quantities added'):TT('يبقى السطر الأكبر','biggest row kept')}): ${groups.length} ${TT('صنف','items')}، ${removed} ${TT('سطر انمسح','rows removed')} — ${log.join(' ؛ ')}`);
+  return {groups:groups.length, removed, delta, log};
+}
+function openStockDupMerge(){
+  if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
+  const groups = stockDupGroups();
+  if(!groups.length){ alert(TT('ماكو أصناف مكررة 👍','No duplicate items 👍')); return; }
+  const rows = groups.map(g=>{ const s = [...g].sort((a,b)=>(Number(b.qty)||0)-(Number(a.qty)||0)); return `<tr><td>${attrSafe(locName(s[0].branchId))}</td><td class="mono">${attrSafe(s[0].code)}</td><td>${attrSafe(s[0].name)}</td><td class="mono">${s.map(x=>Number(x.qty)||0).join(' + ')}</td><td class="mono"><b>${Number(s[0].qty)||0}</b></td></tr>`; }).join('');
+  showModal(`<h3>🧹 ${TT('دمج الأصناف المكررة','Merge duplicate items')} (${groups.length})</h3>
+    <p style="font-size:12.5px;line-height:1.8;margin:0 0 8px;">${TT('نفس الكود بأكثر من سطر بنفس المخزن. يبقى <b>السطر الأكبر كمية</b> والنسخ الثانية تنمسح (لأنها نفس القطعة محسوبة مرتين). الجوبات والتحويلات اللي على النسخ تنتقل للسطر اللي يبقى. الجرد الجاي يصحح الكميات النهائية.','The same code on more than one row in a location. The <b>row with the biggest quantity</b> stays and the copies are removed (the same part counted twice). Jobs and transfers on the copies move to the row that stays. The next stock count sets the final quantities.')}</p>
+    <div class="table-wrap" style="max-height:50vh;overflow:auto;"><table><thead><tr><th>${TT('المخزن','Location')}</th><th>${TT('الكود','Code')}</th><th>${TT('القطعة','Item')}</th><th>${TT('الكميات هسه','Quantities now')}</th><th>${TT('بعد الدمج','After')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="modal-actions"><button class="btn btn-danger" onclick="const r=mergeStockDups('keep');closeModal();render();alert(TT('تم: '+r.groups+' صنف، '+r.removed+' سطر مكرر انمسح.','Done: '+r.groups+' items, '+r.removed+' duplicate rows removed.'))">🧹 ${TT('دمج','Merge')}</button><button class="btn" onclick="closeModal()">${T('cancel')}</button></div>`);
+}
 // Admin only: sets every spare-part quantity at the selected location to zero.
 // Each change is written as a stock movement ('reset') so the history stays complete.
 function resetInventoryQty(){
@@ -9172,7 +9242,7 @@ function applyCodeFixExcel(evt){
       const H = v=>String(v===undefined||v===null?'':v).trim();
       const NC = v=>{ const x = H(v); return (x==='(فارغ)'||x==='') ? '' : normCode(x); };
       const NB = v=>{ const x = H(v); return (x==='(بدون فرع)') ? '' : x; };
-      let changed = 0, notFound = 0, skipped = 0, noCat = 0; const missing = [], log = [];
+      let changed = 0, notFound = 0, skipped = 0, noCat = 0; const missing = [], log = [], fixedIds = new Set();
       for(const row of rows){
         const newCode = NC(row['الكود الجديد']); const newBrand = H(row['الماركة الجديدة']);
         if(!newCode && !newBrand){ skipped++; continue; }
@@ -9182,6 +9252,7 @@ function applyCodeFixExcel(evt){
         const cat = newCode ? catByCode(newCode) : (oc ? catByCode(oc) : null);
         if(newCode && !cat) noCat++;
         for(const p of hits){
+          fixedIds.add(p.id);
           const before = `${p.code||'-'} · ${p.brand||''} · ${p.name}`;
           if(cat){
             Object.assign(p, {code:cat.code, brand:cat.brand||p.brand, model:cat.model||p.model||'', partType:cat.partType||p.partType||'', name:catStockName(cat)});
@@ -9191,7 +9262,8 @@ function applyCodeFixExcel(evt){
           changed++;
         }
       }
-      if(changed){ logAudit('code_fix', authRole, currentActorName(), `${TT('تصحيح أكواد وأسماء القطع من Excel','Part codes/names fixed from Excel')}: ${changed} ${TT('سطر','rows')} (${file.name})${log.length?' — '+log.join(' ؛ '):''}${changed>log.length?' …':''}`); saveInventory(); render(); }
+      if(changed){ const mg = mergeStockDups('sum', fixedIds); if(mg.groups) log.push(TT(`دمج ${mg.groups} صنف صار بنفس الكود`,`${mg.groups} items now sharing a code merged`));
+        logAudit('code_fix', authRole, currentActorName(), `${TT('تصحيح أكواد وأسماء القطع من Excel','Part codes/names fixed from Excel')}: ${changed} ${TT('سطر','rows')} (${file.name})${log.length?' — '+log.join(' ؛ '):''}${changed>log.length?' …':''}`); saveInventory(); render(); }
       alert(TT(`تم تصحيح ${changed} سطر بالمخزون (الكميات ما تغيرت).\nسطور بدون كود جديد (تركتها): ${skipped}\nسطور ما لگيتها بالمخزون: ${notFound}${noCat?`\nكود جديد مو موجود بالأصناف (انكتب الكود بس): ${noCat}`:''}${missing.length?'\n\nأمثلة على اللي ما انلگت:\n'+missing.join('\n'):''}`,
         `${changed} stock rows fixed (quantities unchanged).\nRows without a new code (left as they are): ${skipped}\nRows not found in stock: ${notFound}${noCat?`\nNew code not in the catalog (code only): ${noCat}`:''}${missing.length?'\n\nExamples not found:\n'+missing.join('\n'):''}`));
     }catch(err){ console.error(err); alert(T('importError')); }
@@ -9230,8 +9302,8 @@ function savePart(id){
   if(!name) name = [partType, brand, model, color].filter(Boolean).join(' ');
   if(qty<0){ alert(T('alertTransferQty')); return; }
   if(code){
-    const dup = state.inventory.find(p=>p.id!==id && p.branchId===branchId && p.code===code);
-    if(dup){ alert(TT(`الكود ${code} موجود أصلاً بهذا الفرع (${dup.name}).`, `Code ${code} already exists in this location (${dup.name}).`)); return; }
+    const dup = stockTwinOf({branchId, code, color}, id||'');
+    if(dup){ alert(TT(`الكود ${code} موجود أصلاً بهذا المخزن (${dup.name} — الكمية ${dup.qty}).\nعدّل السطر الموجود أو استخدم «+» بدال ما تضيف صنف جديد.`, `Code ${code} already exists in this location (${dup.name} — qty ${dup.qty}).\nEdit the existing row or use «+» instead of adding a new item.`)); return; }
   }
   if(existingPart){
     const before = Number(existingPart.qty)||0;
