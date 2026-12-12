@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.11c', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.12', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -966,7 +966,7 @@ const STR = {
     callCenterStatus:'حالة الاتصال', callCenterCalled:'تم الاتصال', callCenterNotCalled:'لم يتم الاتصال بعد',
     callCenterCalledCol:'تم الاتصال', callCenterNoteCol:'ملاحظة', auditCallCenterImport:'استيراد نتائج اتصال الكول سنتر',
     yes:'نعم', no:'لا',
-    xlTechnician:'الفني', xlPaid:'مسددة', importDevicesNew:'بطاقات عمل جديدة', importDevicesUpdated:'بطاقات عمل محدّثة', importDevicesSkipped:'صفوف تم تخطيها', auditDevicesImport:'استيراد تقرير الأجهزة (الجوبات)', auditActionDevicesImport:'استيراد الأجهزة',
+    xlTechnician:'الفني', xlPaid:'مسددة', xlRepairType:'نوع التصليح', xlPartsUsed:'القطع المبدلة', xlPartCodes:'أكواد القطع', xlPartsCost:'كلفة القطع', xlSoftware:'إجراءات السوفتوير', xlBoard:'إجراء البورد', xlTechNote:'ملاحظة الفني', xlLabor:'أجور العمل', importDevicesNew:'بطاقات عمل جديدة', importDevicesUpdated:'بطاقات عمل محدّثة', importDevicesSkipped:'صفوف تم تخطيها', auditDevicesImport:'استيراد تقرير الأجهزة (الجوبات)', auditActionDevicesImport:'استيراد الأجهزة',
     cancelJobBtn:'إلغاء الجوب', reactivateJobBtn:'إعادة تفعيل الجوب', confirmCancelJob:'هل تريد إلغاء هذا الجوب؟ اكتب سبب الإلغاء (اختياري) ثم اضغط موافق:', confirmReactivateJob:'هل تريد إعادة تفعيل هذا الجوب وإرجاعه لحالته السابقة؟', cancelledOn:'أُلغي في', cancelReasonLabel:'السبب:', auditDeviceCancelled:'إلغاء جوب', auditDeviceReactivated:'إعادة تفعيل جوب', auditActionDeviceCancel:'إلغاء جوب', auditActionDeviceReactivate:'إعادة تفعيل جوب',
     navSwaps:'أجهزة السواب', swapsTitle:'أجهزة السواب (SWAP)', swapsSub:'كل أجهزة الاستبدال مع IMEI القديم والجديد — اضغط على أي جهاز لعرض تفاصيله', swapDetailsTitle:'تفاصيل السواب', oldImeiLabel:'IMEI القديم', newImeiLabel:'IMEI الجديد', newImeiShort:'IMEI جديد', oldImeiHint:'يُكتب في حقل IMEI أعلاه', newDeviceModelLabel:'الجهاز البديل', newDeviceModelPh:'اتركه فارغاً إذا نفس الموديل', swapDateLabel:'تاريخ الاستبدال', swapNoteLabel:'ملاحظات السواب', swapNotePh:'مثال: رقم موافقة الشركة، اللون…', swapTotal:'إجمالي أجهزة السواب', swapDone:'تم الاستبدال', swapPending:'بانتظار الجهاز الجديد', swapFilterAll:'كل أجهزة السواب', swapSearchPh:'ابحث بالـ IMEI القديم أو الجديد أو الاسم أو رقم الجوب', swapNotYet:'لم يُستبدل بعد', newSwapBtn:'استلام جهاز سواب', enterNewImeiBtn:'إدخال IMEI الجديد', swapEmpty:'لا توجد أجهزة سواب', swapEmptyBody:'أجهزة الاستبدال (SWAP) تظهر هنا تلقائياً عند اختيار نوع العملية «استبدال (SWAP)».', alertSameImei:'IMEI الجديد نفس IMEI القديم، تأكد من الرقم.',
     mainWarehouse:'المخزن الرئيسي', warehouseBadge:'مسؤول المخزن · ', auditLoginWarehouse:'تسجيل دخول مسؤول المخزن الرئيسي', warehouseAccountTitle:'حساب مسؤول المخزن الرئيسي', warehouseAccountHint:'هذا الحساب يدير المخزن الرئيسي: إضافة القطع، استخراجها، وتحويلها بين المخزن الرئيسي والفروع، والموافقة على طلبات الفروع.', auditWarehouseAccountUpdated:'تحديث حساب مسؤول المخزن', directTransferTitle:'تحويل مباشر للقطع', directTransferBtn:'تحويل', directTransferHint:'تُخصم الكمية فوراً من المخزن المرسِل، وتُضاف للمستلِم بعد تأكيده الاستلام.', directLabel:'تحويل مباشر', issueStockTitle:'استخراج قطع من المخزن', issueStockBtn:'استخراج', issueStockShort:'استخراج', issueReasonLabel:'سبب الاستخراج', issueReasonPh:'مثال: تالف، بيع مباشر، إرجاع للمورد…', alertIssueReason:'الرجاء كتابة سبب الاستخراج', requestFromMainTitle:'طلب قطع من المخزن الرئيسي', requestFromMainBtn:'طلب من المخزن الرئيسي', branchRequestHint:'ابحث عن القطعة في المخزن الرئيسي واطلبها، وسيصلك التحويل بعد موافقة مسؤول المخزن.', requestsToApproveTitle:'طلبات الفروع بانتظار الموافقة', alertBranchRequestMainOnly:'يمكن للفروع طلب القطع من المخزن الرئيسي فقط', confirmDeletePart:'هل تريد حذف هذه القطعة من المخزون؟', auditStockAdded:'إضافة قطعة', auditStockEdited:'تعديل كمية', auditStockDeleted:'حذف قطعة', auditStockIssued:'استخراج قطع', auditStockImported:'استيراد مخزون', auditTransferDirect:'تحويل مباشر', auditActionStockAdd:'إضافة مخزون', auditActionStockEdit:'تعديل مخزون', auditActionStockDelete:'حذف قطعة', auditActionStockIssue:'استخراج مخزون', auditActionStockImport:'استيراد مخزون', auditActionTransferDirect:'تحويل مباشر',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.11.30', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.12', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -1114,7 +1114,7 @@ const STR = {
     callCenterStatus:'Call status', callCenterCalled:'Called', callCenterNotCalled:'Not called yet',
     callCenterCalledCol:'Called', callCenterNoteCol:'Note', auditCallCenterImport:'Imported call center outcomes',
     yes:'Yes', no:'No',
-    xlTechnician:'Technician', xlPaid:'Paid', importDevicesNew:'New job cards', importDevicesUpdated:'Updated job cards', importDevicesSkipped:'Rows skipped', auditDevicesImport:'Imported devices (job cards) report', auditActionDevicesImport:'Devices import',
+    xlTechnician:'Technician', xlPaid:'Paid', xlRepairType:'Repair type', xlPartsUsed:'Parts replaced', xlPartCodes:'Part codes', xlPartsCost:'Parts cost', xlSoftware:'Software work', xlBoard:'Board work', xlTechNote:'Technician note', xlLabor:'Labour', importDevicesNew:'New job cards', importDevicesUpdated:'Updated job cards', importDevicesSkipped:'Rows skipped', auditDevicesImport:'Imported devices (job cards) report', auditActionDevicesImport:'Devices import',
     cancelJobBtn:'Cancel job', reactivateJobBtn:'Reactivate job', confirmCancelJob:'Cancel this job? Enter a cancellation reason (optional) and press OK:', confirmReactivateJob:'Reactivate this job and return it to its previous status?', cancelledOn:'Cancelled on', cancelReasonLabel:'Reason:', auditDeviceCancelled:'Job cancelled', auditDeviceReactivated:'Job reactivated', auditActionDeviceCancel:'Job cancel', auditActionDeviceReactivate:'Job reactivate',
     navSwaps:'SWAP Devices', swapsTitle:'SWAP Devices', swapsSub:'All swap devices with old and new IMEI — click any device to see its details', swapDetailsTitle:'Swap details', oldImeiLabel:'Old IMEI', newImeiLabel:'New IMEI', newImeiShort:'New IMEI', oldImeiHint:'Entered in the IMEI field above', newDeviceModelLabel:'Replacement device', newDeviceModelPh:'Leave empty if same model', swapDateLabel:'Swap date', swapNoteLabel:'Swap notes', swapNotePh:'e.g. company approval no., color…', swapTotal:'Total swap devices', swapDone:'Swapped', swapPending:'Awaiting new device', swapFilterAll:'All swap devices', swapSearchPh:'Search by old/new IMEI, name or job no.', swapNotYet:'Not swapped yet', newSwapBtn:'Receive swap device', enterNewImeiBtn:'Enter new IMEI', swapEmpty:'No swap devices', swapEmptyBody:'Swap devices appear here automatically when the service type is “Swap (SWAP)”.', alertSameImei:'The new IMEI is the same as the old IMEI, please check the number.',
     mainWarehouse:'Main Warehouse', warehouseBadge:'Warehouse manager · ', auditLoginWarehouse:'Main warehouse manager login', warehouseAccountTitle:'Main warehouse manager account', warehouseAccountHint:'This account manages the main warehouse: adding parts, issuing them, transferring them between the main warehouse and branches, and approving branch requests.', auditWarehouseAccountUpdated:'Warehouse account updated', directTransferTitle:'Direct parts transfer', directTransferBtn:'Transfer', directTransferHint:'The quantity is deducted from the sender immediately and added to the receiver once they confirm receipt.', directLabel:'Direct', issueStockTitle:'Issue parts from stock', issueStockBtn:'Issue', issueStockShort:'Issue', issueReasonLabel:'Reason', issueReasonPh:'e.g. damaged, direct sale, returned to supplier…', alertIssueReason:'Please enter a reason', requestFromMainTitle:'Request parts from the main warehouse', requestFromMainBtn:'Request from main warehouse', branchRequestHint:'Search the main warehouse and request the part; the transfer is sent after the warehouse manager approves it.', requestsToApproveTitle:'Branch requests awaiting approval', alertBranchRequestMainOnly:'Branches can only request parts from the main warehouse', confirmDeletePart:'Delete this part from stock?', auditStockAdded:'Part added', auditStockEdited:'Quantity changed', auditStockDeleted:'Part deleted', auditStockIssued:'Parts issued', auditStockImported:'Stock imported', auditTransferDirect:'Direct transfer', auditActionStockAdd:'Stock add', auditActionStockEdit:'Stock edit', auditActionStockDelete:'Part delete', auditActionStockIssue:'Stock issue', auditActionStockImport:'Stock import', auditActionTransferDirect:'Direct transfer',
@@ -2355,7 +2355,37 @@ function exportSwapsExcel(){
 }
 
 /* ---------------- DEVICES (JOB CARDS) EXCEL IMPORT / EXPORT ---------------- */
-const DEVICE_XL_COLS = ['jobCardNo','colBranch','xlReceivedDate','xlDeliveredDate','xlJobAge','xlCustomer','xlPhone','deviceBrand','xlModel','xlImei','newImeiLabel','xlIssue','status','xlType','xlWarranty','xlCost','xlTechnician','xlPaid','xlAgent','xlNotActive'];
+// 🔧 what was done on a job, for the Excel exports (parts, software, board, notes, labour)
+const REPAIR_XL_COLS = ['xlRepairType','xlPartsUsed','xlPartCodes','xlPartsCost','xlSoftware','xlBoard','xlTechNote','xlLabor'];
+function jobPartLines(r){
+  const out = [];
+  for(const p of (r.partsUsed||[])){
+    const tag = p.dq==='pending' ? TT(' (بانتظار موافقة)',' (awaiting approval)') : p.rm==='pending' ? TT(' (طلب حذف)',' (removal requested)') : '';
+    out.push({name:p.name||p.code||'', code:p.code||'', qty:Number(p.qty)||1, price:Number(p.price)||0, live:!tag, tag});
+  }
+  for(const p of (r.pendingParts||[])) out.push({name:p.name||p.code||'', code:p.code||'', qty:Number(p.qty)||1, price:Number(p.price)||0, live:false, tag:TT(' (بانتظار موافقة)',' (awaiting approval)')});
+  return out;
+}
+const BOARD_XL = {repair:['تصليح البورد','Board repair'], replace:['تبديل البورد','Board replacement']};
+function jobRepairXl(r){
+  const lines = jobPartLines(r);
+  const parts = lines.length ? lines.map(l=>`${l.name} ×${l.qty}${l.tag}`).join('، ') : String(r.xlParts||'');
+  const codes = lines.map(l=>l.code).filter(Boolean).join('، ');
+  const cost = lines.filter(l=>l.live).reduce((a,l)=>a + l.qty*l.price, 0);
+  const b = boardActionOf(r);
+  return [r.repairType ? repairTypeLabel(r.repairType) : '', parts, codes, cost||'', softwareOpsLabel(r.softwareOps), b && BOARD_XL[b] ? TT(BOARD_XL[b][0], BOARD_XL[b][1]) : '', r.techNote||'', Number(r.laborCost)||''];
+}
+function repairTypeFromLabel(v){
+  const s = String(v||'').trim().toLowerCase(); if(!s) return '';
+  const t = REPAIR_TYPES.find(x=>[x.k, x.ar, x.en, repairTypeLabel(x.k), 'تبديل قطعة', 'سوفتوير'].some(y=>String(y).toLowerCase()===s) || (x.k==='part' && s==='تبديل قطعة') || (x.k==='software' && s==='سوفتوير') || s.includes(x.ar.toLowerCase()) || s.includes(x.en.toLowerCase()));
+  return t ? t.k : '';
+}
+function boardFromLabel(v){
+  const s = String(v||'').trim().toLowerCase(); if(!s) return null;
+  for(const [k,[ar,en]] of Object.entries(BOARD_XL)) if(s===ar.toLowerCase() || s===en.toLowerCase() || s===k) return k;
+  return null;
+}
+const DEVICE_XL_COLS = ['jobCardNo','colBranch','xlReceivedDate','xlDeliveredDate','xlJobAge','xlCustomer','xlPhone','deviceBrand','xlModel','xlImei','newImeiLabel','xlIssue',...REPAIR_XL_COLS,'status','xlType','xlWarranty','xlCost','xlTechnician','xlPaid','xlAgent','xlNotActive'];
 function exportDevicesExcel(){
   if(typeof XLSX === 'undefined'){ alert(lang==='ar'?'تعذّر تحميل مكتبة التصدير، تحقق من الاتصال بالإنترنت.':'Could not load the export library, check your internet connection.'); return; }
   const list = filteredDevicesList();
@@ -2364,11 +2394,11 @@ function exportDevicesExcel(){
     DEVICE_XL_COLS.map(k=>T(k)),
     ...list.map(r=>[
       r.jobNo||'', branchName(r.branchId), fmtDate(r.createdAt), r.deliveredAt?fmtDate(r.deliveredAt):'', jobAgeDays(r), r.customerName||'', String(r.phone||''), r.deviceBrand||'', r.deviceModel||'',
-      String(r.imei||''), String(r.newImei||''), r.issue||'', DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]),
+      String(r.imei||''), String(r.newImei||''), r.issue||'', ...jobRepairXl(r), DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]),
       Number(r.estCost)||0, r.technician||'', r.paid?T('yes'):T('no'), r.agentName||'', r.notActive?T('yes'):''
     ])
   ]);
-  ws['!cols'] = [{wch:24},{wch:14},{wch:13},{wch:13},{wch:12},{wch:22},{wch:14},{wch:12},{wch:22},{wch:18},{wch:18},{wch:30},{wch:18},{wch:16},{wch:14},{wch:12},{wch:16},{wch:8},{wch:18},{wch:10}];
+  ws['!cols'] = [{wch:24},{wch:14},{wch:13},{wch:13},{wch:12},{wch:22},{wch:14},{wch:12},{wch:22},{wch:18},{wch:18},{wch:30},{wch:16},{wch:40},{wch:22},{wch:11},{wch:26},{wch:16},{wch:34},{wch:11},{wch:18},{wch:16},{wch:14},{wch:12},{wch:16},{wch:8},{wch:18},{wch:10}];
   XLSX.utils.book_append_sheet(wb, ws, T('xlDevicesSheet'));
   const dateStamp = new Date().toISOString().slice(0,10);
   XLSX.writeFile(wb, `job-cards-${dateStamp}.xlsx`);
@@ -2399,7 +2429,7 @@ function importDevicesExcel(evt){
     try{
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, {type:'array', cellDates:true});
-      const ws = wb.Sheets[wb.SheetNames[0]];
+      const ws = wb.Sheets[wb.SheetNames.find(n=>[STR.ar.xlDevicesSheet, STR.en.xlDevicesSheet].includes(n)) || wb.SheetNames[0]];   // the reports export has the jobs on its «الأجهزة» sheet
       const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
       // A column can be titled in Arabic or English (as exported in either language)
       const keysFor = k => [STR.ar[k], STR.en[k], k].filter(Boolean);
@@ -2420,6 +2450,14 @@ function importDevicesExcel(evt){
         const newImei = txt(row,'newImeiLabel');
         const issue = txt(row,'xlIssue');
         const technician = txt(row,'xlTechnician');
+        const repairType = repairTypeFromLabel(pick(row,'xlRepairType'));
+        const partsTxt = txt(row,'xlPartsUsed');
+        const swTxt = txt(row,'xlSoftware');
+        const softwareOps = swTxt ? swTxt.split(/[،,]/).map(x=>x.trim()).filter(Boolean) : null;
+        const boardAction = boardFromLabel(pick(row,'xlBoard'));
+        const techNote = txt(row,'xlTechNote');
+        const laborRaw = pick(row,'xlLabor');
+        const laborCost = laborRaw==='' ? null : (Number(String(laborRaw).replace(/,/g,'')) || 0);
         const status = deviceValueFromLabel(pick(row,'status'), ALL_STATUSES);
         const serviceType = deviceValueFromLabel(pick(row,'xlType'), SERVICE_TYPES);
         const warrantyStatus = deviceValueFromLabel(pick(row,'xlWarranty'), WARRANTY_STATUSES);
@@ -2442,6 +2480,14 @@ function importDevicesExcel(evt){
           if(newImei){ upd.newImei = newImei; if(!existing.swapDate) upd.swapDate = existing.deliveredAt || existing.createdAt || new Date().toISOString(); }
           if(issue) upd.issue = issue;
           if(technician) upd.technician = technician;
+          // repair details: parts already on the job stay as they are (they move stock), so the Excel never adds or removes parts
+          const hasParts = (existing.partsUsed||[]).length || (existing.pendingParts||[]).length;
+          if(repairType && repairType!==existing.repairType && (!hasParts || repairType==='part')) upd.repairType = repairType;
+          if(partsTxt && !hasParts && partsTxt!==existing.xlParts) upd.xlParts = partsTxt;
+          if(softwareOps && softwareOps.join('، ')!==softwareOpsLabel(existing.softwareOps)) upd.softwareOps = softwareOps;
+          if(boardAction && boardAction!==existing.boardAction) upd.boardAction = boardAction;
+          if(techNote && techNote!==existing.techNote) upd.techNote = techNote;
+          if(laborCost!==null && laborCost!==(Number(existing.laborCost)||0)) upd.laborCost = laborCost;
           if(status && status!==existing.status){ upd.status = status; upd.statusHistory = [...(existing.statusHistory||[]), {s:status, at:new Date().toISOString(), by:currentActorName(), note:'Excel'}]; }
           if(serviceType) upd.serviceType = serviceType;
           if(warrantyStatus) upd.warrantyStatus = warrantyStatus;
@@ -2469,10 +2515,10 @@ function importDevicesExcel(evt){
         const newJobNo = jobNo || await genJobNo(branchId, createdAt);
         state.repairs.push({
           id: uid(), jobNo:newJobNo, customerName, agentName, phone, branchId, deviceBrand, deviceModel, imei, newImei, swapDate: newImei ? new Date().toISOString() : '', issue,
-          estCost: estCost||0, technician, status: status||STATUSES[0], serviceType: serviceType||SERVICE_TYPES[0],
+          estCost: estCost||0, technician, repairType: repairType||'', xlParts: partsTxt||'', softwareOps: softwareOps||[], boardAction: boardAction||'', techNote, status: status||STATUSES[0], serviceType: serviceType||SERVICE_TYPES[0],
           warrantyStatus: warrantyStatus||WARRANTY_STATUSES[0], partsUsed: [], photoBefore:null, photoAfter:null,
           paid: !!paid, paidAt: paid ? new Date().toISOString() : null, createdAt, updatedAt: new Date().toISOString(),
-          statusHistory: [{s: stNew, at: createdAt, by: currentActorName(), note:'Excel'}], quoteStatus: (warrantyStatus===WARRANTY_STATUSES[1]) ? (((estCost||0)>0 || closedNew || [ST.DONE, ST.READY].includes(stNew))?'approved':'pending') : '', laborCost: estCost||0,
+          statusHistory: [{s: stNew, at: createdAt, by: currentActorName(), note:'Excel'}], quoteStatus: (warrantyStatus===WARRANTY_STATUSES[1]) ? (((estCost||0)>0 || closedNew || [ST.DONE, ST.READY].includes(stNew))?'approved':'pending') : '', laborCost: laborCost!==null ? laborCost : (estCost||0),
           // a delivered job without a delivery date is dated on its intake day, not today, so today's figures stay right
           deliveredAt: stNew===ST.DELIV ? (deliveredIn || createdAt) : null,
           cancelledAt: stNew===CANCELLED_STATUS ? (deliveredIn || createdAt) : undefined, cancelReason: stNew===CANCELLED_STATUS ? cancelReason : undefined,
@@ -3742,9 +3788,10 @@ function renderReports(){
   return `
     <div class="toolbar">
       <div style="flex:1;"></div>
-      <input type="file" id="importReportsInput" accept=".xlsx,.xls" style="display:none" onchange="handleImportDevicesExcel(event)">
+      <input type="file" id="importReportsInput" accept=".xlsx,.xls" style="display:none" onchange="importDevicesExcel(event)">
       ${authRole==='warehouse' ? '' : `<button class="btn" onclick="document.getElementById('importReportsInput').click()">${icon('receipt')} ${T('importExcel')}</button>
-      <button class="btn" onclick="exportFullBackup()">${icon('receipt')} ${T('exportBackup')}</button>`}
+      ${authRole==='admin'?`<button class="btn" onclick="downloadBackup()" title="${TT('ينزل كل داتا السستم: ملف استرجاع (JSON) + نسخة Excel مقروءة','Downloads all system data: a restore file (JSON) + a readable Excel copy')}">💾 ${T('exportBackup')}</button>
+      <button class="btn" style="border-color:#b91c1c;color:#b91c1c;" onclick="document.getElementById('restoreInput2').click()" title="${TT('يرجع السستم لوقت نسخة احتياطية (ملف JSON)','Restore the system to a backup (JSON file)')}">♻️ ${TT('استرجاع نسخة','Restore backup')}</button><input type="file" id="restoreInput2" accept=".json" style="display:none" onchange="pickRestoreFile(event)">`:''}`}
       <button class="btn btn-primary" onclick="exportReportsExcel()">${icon('receipt')} ${T('exportExcel')}</button>
     </div>
     <div class="grid-auto">
@@ -4067,8 +4114,8 @@ function exportReportsExcel(){
   XLSX.utils.book_append_sheet(wb, wsInventory, T('inventoryReportsTitle'));
 
   const wsDevices = XLSX.utils.aoa_to_sheet([
-    [T('jobCardNo'), T('colBranch'), T('xlReceivedDate'), T('xlDeliveredDate'), T('xlJobAge'), T('xlCustomer'), T('xlPhone'), T('deviceBrand'), T('xlModel'), T('xlImei'), T('xlIssue'), T('status'), T('xlType'), T('xlWarranty'), T('xlCost')],
-    ...repairs.map(r=>[r.jobNo||'', branchName(r.branchId), fmtDate(r.createdAt), r.deliveredAt?fmtDate(r.deliveredAt):'', jobAgeDays(r), r.customerName, r.phone, r.deviceBrand||'', r.deviceModel, r.imei||'', r.issue||'', DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]), r.estCost])
+    [T('jobCardNo'), T('colBranch'), T('xlReceivedDate'), T('xlDeliveredDate'), T('xlJobAge'), T('xlCustomer'), T('xlPhone'), T('deviceBrand'), T('xlModel'), T('xlImei'), T('newImeiLabel'), T('xlIssue'), ...REPAIR_XL_COLS.map(k=>T(k)), T('xlTechnician'), T('status'), T('xlType'), T('xlWarranty'), T('xlCost')],
+    ...repairs.map(r=>[r.jobNo||'', branchName(r.branchId), fmtDate(r.createdAt), r.deliveredAt?fmtDate(r.deliveredAt):'', jobAgeDays(r), r.customerName, r.phone, r.deviceBrand||'', r.deviceModel, String(r.imei||''), String(r.newImei||''), r.issue||'', ...jobRepairXl(r), r.technician||'', DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]), r.estCost])
   ]);
   XLSX.utils.book_append_sheet(wb, wsDevices, T('xlDevicesSheet'));
 
@@ -5839,12 +5886,15 @@ function backupClean(v){
   if(v && typeof v==='object'){ const o = {}; for(const [k,x] of Object.entries(v)){ if(/pass|hash|salt|token|secret/i.test(k)) continue; o[k] = backupClean(x); } return o; }
   return v;
 }
-function downloadBackup(){
+let actBackupText = '';
+async function actRefreshBackupText(){ try{ const c = await idbGet('act:db'); actBackupText = c && c.text || ''; }catch(e){} }
+function downloadBackup(again){
   if(authRole!=='admin'){ alert(T('alertNoPermission')); return; }
+  if(again!==true && !actBackupText && actMeta){ actRefreshBackupText().then(()=>downloadBackup(true)); return; }
   const stamp = new Date(); const pad = n=>String(n).padStart(2,'0'); const tag = `${stamp.getFullYear()}-${pad(stamp.getMonth()+1)}-${pad(stamp.getDate())}_${pad(stamp.getHours())}${pad(stamp.getMinutes())}`;
   const data = {}; for(const k of SHARED_KEYS){ try{ data[k] = backupClean(getVal(k)); }catch(e){} }
-  // 1) exact copy
-  const blob = new Blob([JSON.stringify({app:'al-maidan-service', version:T('version'), at:stamp.toISOString(), by:currentActorName(), data})], {type:'application/json'});
+  // 1) exact copy (with the activation data, kept in its own file)
+  const blob = new Blob([JSON.stringify({app:'al-maidan-service', version:T('version'), at:stamp.toISOString(), by:currentActorName(), data, act: actBackupText || null})], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `al-maidan-backup-${tag}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   // 2) readable Excel
   if(typeof XLSX!=='undefined'){
@@ -5861,6 +5911,7 @@ function downloadBackup(){
       XLSX.utils.book_append_sheet(wb, ws, String(NAMES[k]||k).slice(0,31));
       sum.push([NAMES[k]||k, v.length]);
     }
+    if(actMeta) sum.push([TT('داتا التفعيل (أجهزة)','Activation data (devices)'), actMeta.n||0]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), TT('ملخص','Summary'));
     wb.SheetNames.unshift(wb.SheetNames.pop());
     XLSX.writeFile(wb, `al-maidan-backup-${tag}.xlsx`);
@@ -5891,7 +5942,7 @@ function pickRestoreFile(evt){
     showModal(`
       <h3>♻️ ${TT('استرجاع نسخة احتياطية','Restore a backup')}</h3>
       <p style="font-size:13px;margin:0 0 8px;">${TT('تاريخ النسخة','Backup date')}: <b>${fmtDateTime(b.at)}</b> · ${TT('بواسطة','by')} ${rdEsc(b.by||'')}</p>
-      <table class="table"><thead><tr><th></th><th>${TT('هسه','Now')}</th><th>${TT('بالنسخة','In backup')}</th><th>${TT('راح يضيع','Will be lost')}</th><th>${TT('راح يرجع','Will come back')}</th></tr></thead><tbody>${rows}</tbody></table>
+      <table class="table"><thead><tr><th></th><th>${TT('هسه','Now')}</th><th>${TT('بالنسخة','In backup')}</th><th>${TT('راح يضيع','Will be lost')}</th><th>${TT('راح يرجع','Will come back')}</th></tr></thead><tbody>${rows}</tbody></table>${b.act?`<p style="font-size:12px;color:var(--muted);margin:6px 0 0;">📶 ${TT('النسخة بيها داتا التفعيل أيضاً — ترجع إذا بيها أجهزة أكثر من الحالية.','The backup also has the activation data — restored if it has more devices than now.')}</p>`:''}
       <p style="font-size:12.5px;line-height:1.8;color:#991b1b;background:#fef2f2;border-radius:10px;padding:8px 10px;margin:10px 0;">
         ⚠ ${TT('كل السستم يرجع لوقت النسخة: أي جوب أو صرف أو تحويل أو تعديل صار بعدها بكل الفروع راح يضيع. الكميات ترجع مثل ما كانت.','The whole system goes back to the backup time: any job, issue, transfer or edit made after it in any branch will be lost. Quantities go back as they were.')}<br>
         ${TT('الحسابات والباسووردات ما تتغير، وسجل التدقيق يبقى.','Accounts and passwords are not changed; the audit log is kept.')}<br>
@@ -5907,7 +5958,7 @@ async function doRestore(){
   const b = pendingRestore; if(!b || authRole!=='admin') return;
   const w = String((document.getElementById('restoreConfirm')||{}).value||'').trim();
   if(w!=='استرجاع' && w.toUpperCase()!=='RESTORE'){ alert(TT('اكتب كلمة «استرجاع» حتى تأكد.','Type RESTORE to confirm.')); return; }
-  try{ downloadBackup(); }catch(e){}
+  try{ if(!actBackupText && actMeta) await actRefreshBackupText(); downloadBackup(true); }catch(e){}
   const data = b.data; const done = [];
   for(const k of RESTORE_KEYS){
     let v = data[k]; if(v===undefined || v===null) continue;
@@ -5924,6 +5975,10 @@ async function doRestore(){
     queueSave(k);
     done.push(k);
   }
+  // job numbers never go back (no repeated job numbers), activation data comes back only if the backup has more devices
+  if(data.jobSeq && typeof data.jobSeq==='object'){ state.jobSeq = mergeKey('jobSeq', state.jobSeq||{}, data.jobSeq); queueSave('jobSeq'); done.push('jobSeq'); }
+  if(b.act){ const adb = safeParse(b.act); if(adb && typeof adb.rows==='string' && (!actMeta || (Number(adb.n)||0) > (Number(actMeta.n)||0))){
+    try{ if(backendMode()==='drive') await driveSetFile(ACT_KEY, b.act); await idbSet('act:db', {text:b.act, ver:sync.versions[ACT_KEY]||'', ts:Date.now()}); actUse(adb); actBackupText = b.act; done.push(ACT_KEY); }catch(e){ console.warn('activation restore', e && e.message); } } }
   const target = new Map((data.inventory||[]).filter(x=>x&&x.id).map(x=>[x.id, Number(x.qty)||0]));
   recomputeQty();
   let fixes = 0;
@@ -6369,7 +6424,7 @@ function actBuildMap(db){
   }
   return m;
 }
-function actUse(db){ if(db && typeof db.rows==='string'){ actMap = actBuildMap(db); actMeta = {ts:db.ts||'', n:db.n||actMap.size, by:db.by||''}; } }
+function actUse(db){ if(db && typeof db.rows==='string'){ actMap = actBuildMap(db); actMeta = {ts:db.ts||'', n:db.n||actMap.size, by:db.by||''}; actBackupText = ''; } }
 async function actLoad(force){
   if(actLoading) return; actLoading = true;
   try{
