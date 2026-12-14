@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14c', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14d', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14c', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14d', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -4405,6 +4405,14 @@ function ccQueue(kind){ if(kind==='all') return ccQueueBase('all'); const set = 
 // the call-centre menu badge: every job in the action lists (each job counted once); «after delivery» follow-up is not counted
 function ccNavCount(){ const s = new Set(); ['due','notify','quote','rejwait','late','pickup'].forEach(k=>ccQueue(k).forEach(r=>s.add(r.id))); return s.size; }
 // tapping 📞 or WhatsApp opens the result form right after, so no contact goes unrecorded
+// WhatsApp from the follow-up list: a ready job gets the pickup message, a job waiting for the price gets the price message (both logged at once)
+function ccWaKind(r){ return (r.status===ST.DONE || r.status===ST.READY) ? 'ready' : (ccQuoteCallable(r) && jobCost(r)>0 ? 'quote' : ''); }
+function ccWaClick(id){
+  const r = state.repairs.find(x=>x.id===id); if(!r) return true;
+  const k = ccWaKind(r);
+  if(k){ notifyCustomer(id, k); render(); return false; }   // opens WhatsApp with the full message and records it
+  ccAfterContact(id); return true;                        // other jobs: a short greeting, then the result form
+}
 function ccAfterContact(id){ setTimeout(()=>{ if(!document.getElementById('cl_res')) openCallLog(id); }, 700); }
 function ccQueueBase(kind){
   const all = ccScope(); const now = Date.now(), day = 864e5;
@@ -4476,7 +4484,7 @@ function renderCCFollowUp(){
             <td>${rdEsc(deviceLabel(r))}</td><td>${rdEsc(branchName(r.branchId))}</td>
             <td><span class="status-badge">${rdEsc(r.status)}</span>${isOutWarranty(r)?`<div style="font-size:11.5px;margin-top:3px;">${ccQuoteText(r)}</div>`:''} <span style="font-size:11.5px;color:var(--muted)">${daysSince(r.createdAt)} ${T('daysLabel')}</span>${r.ccClosed?`<div style="font-size:11px;color:#dc2626">✕ ${TT('الاتصال ملغي','Call cancelled')}${r.ccClosed.note?' · '+rdEsc(r.ccClosed.note):''}</div>`:''}</td>
             <td><div style="display:flex;align-items:flex-start;gap:6px;">${ccCountLight(r)}<div>${lc?`<span class="status-badge" style="background:#fff;border:1px solid ${res?res.c:'#ccc'};color:${res?res.c:'inherit'}">${ccLabel(res)}</span><div style="font-size:11px;color:var(--muted)">${fmtDateTime(lc.at)}${r.ccNextAt?` · ${TT('متابعة','next')}: ${fmtDate(r.ccNextAt)}`:''}</div>`:`<span style="color:var(--muted);font-size:12px">${TT('ما انتصل بعد','Not called yet')}</span>`}</div></div>${ccLastNoteHtml(r)}</td>
-            <td onclick="event.stopPropagation()" class="cc-acts-td"><div class="cc-acts">${r.phone?`<a class="btn btn-sm" href="tel:${rdEsc(r.phone)}" onclick="ccAfterContact('${r.id}')">📞</a> <a class="btn btn-sm" onclick="ccAfterContact('${r.id}')" href="${waLink(r.phone, `${TT('مرحباً','Hello')} ${r.customerName||''}، ${TT('معك مركز صيانة الميدان بخصوص جهازك','this is Al-Maidan service centre about your device')} ${deviceLabel(r)} (${r.jobNo||''}).`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+            <td onclick="event.stopPropagation()" class="cc-acts-td"><div class="cc-acts">${r.phone?`<a class="btn btn-sm" href="tel:${rdEsc(r.phone)}" onclick="ccAfterContact('${r.id}')">📞</a> <a class="btn btn-sm" onclick="return ccWaClick('${r.id}')" href="${waLink(r.phone, `${TT('مرحباً','Hello')} ${r.customerName||''}، ${TT('معك','this is')} ${centreDisplayName(r.branchId)} ${TT('بخصوص جهازك','about your device')} ${deviceLabel(r)} (${r.jobNo||''}).`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
               ${ccQuoteBtns(r)}<button class="btn btn-sm btn-primary" onclick="openCallLog('${r.id}')">${TT('تسجيل مكالمة','Log call')}</button> <button class="btn btn-sm" title="${TT('إضافة ملاحظة على الجوب','Add a note to this job')}" onclick="openCCNote('${r.id}')">📝 ${TT('ملاحظة','Note')}</button>${authRole==='admin'?(r.ccClosed?` <button class="btn btn-sm" title="${TT('رجّع الاتصال لقوائم المتابعة','Put the call back in the follow-up lists')}" onclick="restoreCCFollow('${r.id}')">↩ ${TT('إرجاع','Restore')}</button>`:` <button class="btn btn-sm btn-danger" title="${TT('إلغاء الاتصال المعلق لهذا الجوب','Cancel the pending call for this job')}" onclick="cancelCCFollow('${r.id}')">✕ ${TT('إلغاء الاتصال','Cancel call')}</button>`):''}</div></td></tr>`; }).join('')
           : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">${TT('ماكو زبائن بهذي القائمة 👍','Nobody in this list 👍')}</td></tr>`}</tbody>
       </table>
@@ -7244,6 +7252,11 @@ function readyNoticeText(r){
   return TT(`مرحباً ${r.customerName||''} 👋\nنود إبلاغك بأن جهازك ${deviceLabel(r)} أصبح جاهزاً للاستلام ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 رقم الجوب: ${r.jobNo||'-'}${due}\n\nنرجو مراجعة المركز لاستلام جهازك، ويرجى إحضار وصل الاستلام.\nشكراً لاختيارك الميدان 🌷`,
             `Hello ${r.customerName||''} 👋\nYour ${deviceLabel(r)} is ready for pickup ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 Job no.: ${r.jobNo||'-'}${due}\n\nPlease visit the centre to collect your device and bring your receipt.\nThank you for choosing Al-Maidan 🌷`);
 }
+function quoteNoticeText(r){
+  const parts = (r.partsUsed||[]).reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.qty)||0),0);
+  return TT(`مرحباً ${r.customerName}،\nكلفة تصليح جهازك ${deviceLabel(r)}: ${money(r.estCost)} د.ع\n(أجور اليد ${money(r.laborCost||0)} + القطع ${money(parts)})\nرقم الجوب: ${r.jobNo||'-'}\nنرجو الرد بالموافقة أو الرفض.\n${centreDisplayName(r.branchId)}`,
+             `Hello ${r.customerName},\nThe repair cost for your ${deviceLabel(r)} is ${money(r.estCost)} IQD\n(labour ${money(r.laborCost||0)} + parts ${money(parts)})\nJob no.: ${r.jobNo||'-'}\nPlease reply to approve or reject.\n${branchName(r.branchId)}`);
+}
 function askReadyNotice(id){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
   if(normPhone(r.phone).length<7) return;
@@ -7260,8 +7273,7 @@ function notifyCustomer(id, kind){
   const parts = (r.partsUsed||[]).reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.qty)||0),0);
   let msg;
   if(kind==='quote'){
-    msg = TT(`مرحباً ${r.customerName}،\nكلفة تصليح جهازك ${deviceLabel(r)}: ${money(r.estCost)} د.ع\n(أجور اليد ${money(r.laborCost||0)} + القطع ${money(parts)})\nرقم الجوب: ${r.jobNo||'-'}\nنرجو الرد بالموافقة أو الرفض.\n${centreDisplayName(r.branchId)}`,
-             `Hello ${r.customerName},\nThe repair cost for your ${deviceLabel(r)} is ${money(r.estCost)} IQD\n(labour ${money(r.laborCost||0)} + parts ${money(parts)})\nJob no.: ${r.jobNo||'-'}\nPlease reply to approve or reject.\n${branchName(r.branchId)}`);
+    msg = quoteNoticeText(r);
     r.quoteSentAt = new Date().toISOString();
   }else{
     msg = readyNoticeText(r);
