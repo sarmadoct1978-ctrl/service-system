@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.12c', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.12c', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -1540,7 +1540,7 @@ function renderInner(){
       navBtn('transfers',T('navTransfers'),'transfer',pendingIncomingTransfers),
       navBtn('invoices',T('navInvoices'),'invoices'),
       navBtn('accounts',TT('الحسابات','Accounts'),'receipt'),
-      navBtn('callcenter',TT('متابعة الاتصالات','Call follow-up'),'phone',ccBranchList().length),
+      navBtn('callcenter',TT('متابعة الزبائن','Customer follow-up'),'phone',ccNavCount()),
       navBtn('defects',TT('العاطل والتفكيك','Defective & teardown'),'box',defNavCount()),
       navBtn('reports',T('navReports'),'reports'),
     ].join('');
@@ -1591,7 +1591,7 @@ function renderInner(){
           ${state.branches.map(b=>`<option value="${b.id}" ${state.currentBranch===b.id?'selected':''}>${b.name}</option>`).join('')}
         </select>
         ` : `<span class="branch-chip">${icon('branch')} ${authRole==='admin'?T('adminModeLabel'):authRole==='callcenter'?TT('كول سنتر · كل الفروع','Call centre · all branches'):branchName(state.authBranchId)}</span>`}
-        ${['branches','audit','items','stockcount','defects','accounts','wcheck'].includes(state.page) || (state.page==='callcenter' && (authRole==='callcenter'||authRole==='admin')) ? '' : dateRangeHtml()}
+        ${['branches','audit','items','stockcount','defects','accounts','wcheck'].includes(state.page) || (state.page==='callcenter' && ccRoleOk()) ? '' : dateRangeHtml()}
         ${bellHtml()}
         <span class="date-chip live-clock" id="liveClock" title="${TT('الوقت والتاريخ حسب ساعة هذا الجهاز','Date and time from this computer\'s clock')}">${liveClockText()}</span>
         <div class="lang-switch">
@@ -1621,7 +1621,7 @@ function renderInner(){
   if(state.page==='reports') main.innerHTML = renderReports();
   if(state.page==='branches' && authRole==='admin') main.innerHTML = renderBranches();
   if(state.page==='audit' && authRole==='admin') main.innerHTML = renderAuditLog();
-  if(state.page==='callcenter') main.innerHTML = (authRole==='callcenter' || authRole==='admin') ? renderCCFollowUp() : renderCallCenter();
+  if(state.page==='callcenter') main.innerHTML = ccRoleOk() ? renderCCFollowUp() : renderCallCenter();
   if(state.page==='transfers') main.innerHTML = renderTransfers();
   if(state.page==='claims' && authRole==='admin') main.innerHTML = renderClaims();
   if(state.page==='defects') main.innerHTML = renderDefects();
@@ -4324,6 +4324,72 @@ const CC_QUEUES = {
   all:      {ar:'كل الأجهزة', en:'All jobs', c:'#475569'},
 };
 let ccTab = 'due', ccSearch = '';
+// v2026.12.14 — every branch follows up its own customers; the call-centre account (and the admin) see all branches
+function ccRoleOk(){ return authRole==='admin' || authRole==='callcenter' || authRole==='branch'; }
+function ccCanAct(r){ return !!r && (authRole==='admin' || authRole==='callcenter' || (authRole==='branch' && r.branchId===state.authBranchId)); }
+function ccScope(){
+  const all = state.repairs||[];
+  if(authRole==='branch') return all.filter(r=>r.branchId===state.authBranchId);
+  if(authRole==='admin' && state.currentBranch && state.currentBranch!=='all' && state.currentBranch!==MAIN_WH_ID) return all.filter(r=>r.branchId===state.currentBranch);
+  return all;
+}
+// who made the call: a branch account is shared, so the employee picks their name (remembered on this computer)
+function ccCallerKey(){ return 'ccCaller:'+(state.authBranchId||''); }
+function ccCallerSaved(){ try{ return localStorage.getItem(ccCallerKey())||''; }catch(e){ return ''; } }
+function ccCallerRemember(n){ try{ localStorage.setItem(ccCallerKey(), n); }catch(e){} }
+function ccCallerOptions(branchId){ return [...new Set(branchStaff(branchId).map(e=>String(e.name||'').trim()).filter(Boolean))]; }
+let ccCallerPick = '';
+function ccActor(r){ return (authRole==='branch' && ccCallerPick) ? `${ccCallerPick} · ${branchName(r.branchId)}` : currentActorName(); }
+function ccCallerFieldHtml(r){
+  if(authRole!=='branch') return '';
+  const opts = ccCallerOptions(r.branchId), saved = ccCallerSaved();
+  return `<div class="form-row"><label>${TT('منو اتصل؟','Who called?')} <span style="color:var(--red)">*</span></label>${opts.length
+    ? `<select id="cl_caller"><option value="">${TT('— اختار اسمك —','— pick your name —')}</option>${opts.map(n=>`<option ${n===saved?'selected':''}>${rdEsc(n)}</option>`).join('')}</select>`
+    : `<input id="cl_caller" value="${invAttr(saved)}" placeholder="${TT('اكتب اسمك','Your name')}">`}</div>`;
+}
+function ccReadCaller(){
+  if(authRole!=='branch'){ ccCallerPick = ''; return true; }
+  const v = ((document.getElementById('cl_caller')||{}).value||'').trim();
+  if(!v){ alert(TT('اختار اسم الموظف اللي اتصل.','Pick the name of who made the call.')); return false; }
+  ccCallerPick = v; ccCallerRemember(v); return true;
+}
+// short coloured mark of the last call, for job lists
+function ccMiniBadge(r){
+  const lc = ccLastCall(r); if(!lc) return '';
+  const res = CC_RESULTS[lc.result]; if(!res) return '';
+  return `<span class="status-badge" title="${invAttr(fmtDateTime(lc.at)+' · '+(lc.by||'')+(lc.note?' · '+lc.note:''))}" style="background:#fff;border:1px solid ${res.c};color:${res.c};">📞 ${ccLabel(res)}</span>`;
+}
+// the calls of one job, for the job window
+function jobCallsHtml(r){
+  const calls = (r.calls||[]).slice().reverse(), notes = (r.ccNotes||[]).slice().reverse();
+  if(!calls.length && !notes.length) return `<div class="panel" style="margin:10px 0 0;padding:10px 14px;font-size:12.5px;color:var(--muted);">📞 ${TT('ما انتصل بالزبون بعد.','The customer has not been called yet.')}</div>`;
+  const lc = calls[0], res = lc ? CC_RESULTS[lc.result] : null;
+  return `<div class="panel" style="margin:10px 0 0;padding:10px 14px;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><b>📞 ${TT('الاتصالات بالزبون','Customer calls')} (${calls.length})</b>${ccCountLight(r)}
+      ${res?`<span class="status-badge" style="background:#fff;border:1px solid ${res.c};color:${res.c};">${TT('آخر نتيجة','Last result')}: ${ccLabel(res)}</span>`:''}
+      ${r.ccNextAt?`<span style="font-size:12px;color:var(--muted);">${TT('المتابعة الجاية','Next follow-up')}: ${fmtISODate(r.ccNextAt)}</span>`:''}
+      ${r.ccAppointment?`<span style="font-size:12px;color:#7c3aed;">${TT('موعد','Appointment')}: ${fmtDateTime(r.ccAppointment.at)}</span>`:''}</div>
+    ${calls.length?`<table class="appr-tbl"><tbody>${calls.map(c=>`<tr><td style="white-space:nowrap">${fmtDateTime(c.at)}</td><td><b style="color:${(CC_RESULTS[c.result]||{}).c||'inherit'}">${ccLabel(CC_RESULTS[c.result])}</b>${c.amount?` · ${money(c.amount)}`:''}</td><td>${rdEsc(c.note||'')}</td><td style="color:var(--muted);white-space:nowrap">${rdEsc(c.by||'')}</td></tr>`).join('')}</tbody></table>`:''}
+    ${notes.length?`<div style="margin-top:6px;">${notes.map(n=>`<div style="font-size:12px;background:#fefce8;border:1px solid #fde68a;border-radius:6px;padding:3px 8px;margin-top:4px;">📝 ${rdEsc(n.text)} <span style="color:var(--muted)">· ${fmtDateTime(n.at)} · ${rdEsc(n.by||'')}</span></div>`).join('')}</div>`:''}
+  </div>`;
+}
+// admin: today's calls and open lists per branch
+function ccBranchStatsHtml(){
+  if(authRole!=='admin' && authRole!=='callcenter') return '';
+  const start = new Date(); start.setHours(0,0,0,0); const t0 = start.getTime(), now = Date.now(), day = 864e5;
+  const rows = state.branches.map(b=>{
+    const js = (state.repairs||[]).filter(r=>r.branchId===b.id);
+    const calls = []; js.forEach(r=>(r.calls||[]).forEach(c=>{ if(new Date(c.at).getTime()>=t0) calls.push(c); }));
+    const open = js.filter(r=>!isClosedStatus(r.status) && !r.ccClosed);
+    const notify = open.filter(r=>(r.status===ST.DONE || r.status===ST.READY) && !ccNotifiedSince(r)).length;
+    const quote = open.filter(ccQuoteCallable).length;
+    const pickup = open.filter(r=>r.status===ST.READY && (now-new Date(stageSince(r)).getTime())/day >= 3).length;
+    const due = js.filter(r=>!r.ccClosed && r.ccNextAt && new Date(r.ccNextAt).getTime()<=now+(day-(now%day)) && (!isClosedStatus(r.status) || r.status===ST.DELIV)).length;
+    const who = {}; calls.forEach(c=>{ who[c.by] = (who[c.by]||0)+1; });
+    return `<tr><td>${rdEsc(b.name)}</td><td class="mono"><b>${calls.length}</b></td><td class="mono" style="color:${notify?'#2563eb':'inherit'}">${notify}</td><td class="mono">${quote}</td><td class="mono" style="color:${due?'#d97706':'inherit'}">${due}</td><td class="mono" style="color:${pickup?'#0891b2':'inherit'}">${pickup}</td><td style="font-size:11.5px;color:var(--muted)">${Object.entries(who).map(([u,n])=>`${rdEsc(u)}: ${n}`).join(' · ')}</td></tr>`;
+  }).join('');
+  return `<div class="panel" style="overflow-x:auto;"><div class="panel-head"><h3>🏢 ${TT('متابعة الفروع اليوم','Branches today')}</h3></div><table><thead><tr><th>${T('colBranch')}</th><th>${TT('مكالمات اليوم','Calls today')}</th><th>${TT('جاهز وما انبلغ','Ready, not told')}</th><th>${TT('بانتظار موافقة السعر','Waiting price approval')}</th><th>${TT('متابعات اليوم','Due today')}</th><th>${TT('ما استلم 3 أيام+','Not picked up 3d+')}</th><th>${TT('منو اتصل','Who called')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function ccLabel(o){ return o ? (lang==='ar'?o.ar:o.en) : ''; }
 function ccLastCall(r){ const c = r.calls||[]; return c.length ? c[c.length-1] : null; }
 // when the job became ready: the start of its last run of «finished / waiting for pickup» entries (calls add entries with the same status)
@@ -4338,7 +4404,7 @@ function ccQueue(kind){ if(kind==='all') return ccQueueBase('all'); const set = 
 // the call-centre menu badge: every job in the action lists (each job counted once); «after delivery» follow-up is not counted
 function ccNavCount(){ const s = new Set(); ['due','notify','quote','rejwait','late','pickup'].forEach(k=>ccQueue(k).forEach(r=>s.add(r.id))); return s.size; }
 function ccQueueBase(kind){
-  const all = state.repairs||[]; const now = Date.now(), day = 864e5;
+  const all = ccScope(); const now = Date.now(), day = 864e5;
   const open = all.filter(r=>!isClosedStatus(r.status));
   let l = [];
   if(kind==='due') l = all.filter(r=>r.ccNextAt && new Date(r.ccNextAt).getTime()<=now+ (day - (now % day)) && (!isClosedStatus(r.status) || r.status===ST.DELIV));
@@ -4353,7 +4419,7 @@ function ccQueueBase(kind){
 }
 function ccStatsToday(){
   const start = new Date(); start.setHours(0,0,0,0); const t0 = start.getTime();
-  const calls = []; (state.repairs||[]).forEach(r=>(r.calls||[]).forEach(c=>{ if(new Date(c.at).getTime()>=t0) calls.push(c); }));
+  const calls = []; ccScope().forEach(r=>(r.calls||[]).forEach(c=>{ if(new Date(c.at).getTime()>=t0) calls.push(c); }));
   const by = {}; calls.forEach(c=>{ by[c.by] = (by[c.by]||0)+1; });
   return {total:calls.length, notified:calls.filter(c=>c.result==='notified').length, noAns:calls.filter(c=>c.result==='no_answer').length,
           quoteOk:calls.filter(c=>c.result==='quote_ok').length, by};
@@ -4390,11 +4456,12 @@ function renderCCFollowUp(){
         <span class="status-badge" style="background:#eff6ff;color:#1d4ed8;">${TT('انبلغ','Notified')}: ${st.notified}</span>
         <span class="status-badge" style="background:#ecfdf5;color:#047857;">${TT('وافق على السعر','Price approved')}: ${st.quoteOk}</span>
         <span class="status-badge" style="background:#f1f5f9;color:#475569;">${TT('ما رد','No answer')}: ${st.noAns}</span>
-        ${authRole==='admin'&&Object.keys(st.by).length?`<span style="font-size:12.5px;color:var(--muted);">${Object.entries(st.by).map(([u,n])=>`${rdEsc(u)}: ${n}`).join(' · ')}</span>`:''}
+        ${(authRole==='admin'||authRole==='branch')&&Object.keys(st.by).length?`<span style="font-size:12.5px;color:var(--muted);">${Object.entries(st.by).map(([u,n])=>`${rdEsc(u)}: ${n}`).join(' · ')}</span>`:''}
         <span style="flex:1"></span>
         ${authRole==='admin'?`<button class="btn btn-sm" onclick="exportCallLog()">${icon('receipt')} ${TT('سجل المكالمات Excel','Call log Excel')}</button>`:''}
       </div>
     </div>
+    ${ccBranchStatsHtml()}
     <div class="toolbar" style="flex-wrap:wrap;gap:6px;">${tabs}</div>
     <div class="toolbar"><input id="ccSearch" placeholder="${TT('ابحث برقم الجوب أو اسم الزبون أو الرقم أو IMEI…','Search job no., customer, phone or IMEI…')}" value="${invAttr(ccSearch)}" style="flex:1;"></div>
     <div class="panel" style="overflow-x:auto;">
@@ -4427,20 +4494,21 @@ function ccLastNoteHtml(r){
   return `<div style="font-size:11.5px;margin-top:4px;background:#fefce8;border:1px solid #fde68a;border-radius:6px;padding:3px 6px;max-width:240px;">📝 ${rdEsc(n.text)}<span style="color:var(--muted);"> · ${rdEsc(n.by||'')}${l.length>1?` · +${l.length-1}`:''}</span></div>`;
 }
 function openCCNote(id){
-  if(authRole!=='callcenter' && authRole!=='admin'){ alert(T('alertNoPermission')); return; }
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  if(!ccCanAct(r)){ alert(T('alertNoPermission')); return; }
   showModal(`
     <h3>📝 ${TT('إضافة ملاحظة','Add a note')} – ${rdEsc(r.customerName||'')} (${rdEsc(r.jobNo||'')})</h3>
+    ${ccCallerFieldHtml(r)}
     <div class="form-row"><label>${TT('الملاحظة','Note')}</label><textarea id="cc_note_txt" rows="3" placeholder="${TT('مثال: الزبون يريد يستلم يوم السبت، رقم بديل…','e.g. customer will collect on Saturday, another number…')}"></textarea></div>
     <div class="modal-actions"><button class="btn btn-primary" onclick="saveCCNote('${r.id}')">${icon('check')} ${T('save')}</button><button class="btn" onclick="closeModal()">${T('cancel')}</button></div>`);
   setTimeout(()=>{ const t = document.getElementById('cc_note_txt'); if(t) t.focus(); }, 30);
 }
 function saveCCNote(id){
-  if(authRole!=='callcenter' && authRole!=='admin') return;
-  const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  const r = state.repairs.find(x=>x.id===id); if(!r || !ccCanAct(r)) return;
   const text = ((document.getElementById('cc_note_txt')||{}).value||'').trim();
   if(!text){ alert(TT('اكتب الملاحظة.','Type the note.')); return; }
-  const at = new Date().toISOString(), by = currentActorName();
+  if(!ccReadCaller()) return;
+  const at = new Date().toISOString(), by = ccActor(r);
   r.ccNotes = [...(r.ccNotes||[]), {id:uid(), at, by, text}];
   if(!Array.isArray(r.statusHistory)) r.statusHistory = [];
   r.statusHistory.push({s:r.status, at, by, note:`📝 ${text}`});
@@ -4469,13 +4537,14 @@ function openCCJob(id){
     ${ccQuoteBtns(r,true)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">${ccQuoteBtns(r,true)}</div>`:''}
     <div class="modal-actions"><button class="btn btn-primary" onclick="openCallLog('${r.id}')">${TT('تسجيل مكالمة','Log call')}</button><button class="btn" onclick="openCCNote('${r.id}')">📝 ${TT('إضافة ملاحظة','Add note')}</button>${authRole==='admin'?`<button class="btn" onclick="closeModal();openRepairModal('${r.id}')">${TT('فتح الجوب','Open job')}</button>${r.ccClosed?`<button class="btn" onclick="closeModal();restoreCCFollow('${r.id}')">↩ ${TT('إرجاع للمتابعة','Restore follow-up')}</button>`:`<button class="btn btn-danger" onclick="closeModal();cancelCCFollow('${r.id}')">✕ ${TT('إلغاء الاتصال','Cancel call')}</button>`}`:''}</div>`, {wide:true});
 }
-function openCallLog(id){
-  if(authRole!=='callcenter' && authRole!=='admin'){ alert(T('alertNoPermission')); return; }
+function openCallLog(id, preset){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
-  const sugg = r.status===ST.DONE ? 'notified' : ccQuoteCallable(r) ? 'quote_ok' : r.status===ST.DELIV ? 'satisfied' : 'answered';
+  if(!ccCanAct(r)){ alert(T('alertNoPermission')); return; }
+  const sugg = preset || (r.status===ST.DONE ? 'notified' : ccQuoteCallable(r) ? 'quote_ok' : r.status===ST.DELIV ? 'satisfied' : 'answered');
   showModal(`
     <h3>📞 ${TT('تسجيل مكالمة','Log a call')} – ${rdEsc(r.customerName||'')} (${rdEsc(r.jobNo||'')})</h3>
     <p style="font-size:13px;color:var(--muted);margin-top:-6px;">${rdEsc(deviceLabel(r))} · ${rdEsc(branchName(r.branchId))} · ${rdEsc(r.status)}${(Number(r.estCost)||0)>0?` · ${money(r.estCost)} ${T('currency')}`:''}</p>
+    ${ccCallerFieldHtml(r)}
     <div class="form-row"><label>${TT('نتيجة المكالمة','Result')}</label><select id="cl_res" onchange="ccResChange()">${Object.keys(CC_RESULTS).map(k=>`<option value="${k}" ${k===sugg?'selected':''}>${ccLabel(CC_RESULTS[k])}</option>`).join('')}</select></div>
     <div class="form-row" id="cl_next_row"><label>${TT('موعد المتابعة (اختياري)','Follow-up date (optional)')}</label><input id="cl_next" type="date"></div>
     <div class="form-row" id="cl_app_row" style="display:none"><label>${TT('الموعد والفرع','Appointment & branch')}</label><div style="display:flex;gap:6px;"><input id="cl_app_at" type="datetime-local"><select id="cl_app_br">${state.branches.map(b=>`<option value="${b.id}" ${b.id===r.branchId?'selected':''}>${rdEsc(b.name)}</option>`).join('')}</select></div></div>
@@ -4494,8 +4563,8 @@ function ccResChange(){
     no_answer:TT('إذا ما حددت موعد، يطلع للمتابعة باجر.','Without a date it comes back tomorrow.')}[v] || '';
 }
 function saveCallLog(id){
-  if(authRole!=='callcenter' && authRole!=='admin') return;
-  const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  const r = state.repairs.find(x=>x.id===id); if(!r || !ccCanAct(r)) return;
+  if(!ccReadCaller()) return;
   const res = document.getElementById('cl_res').value, note = document.getElementById('cl_note').value.trim();
   let next = document.getElementById('cl_next').value;
   if(res==='call_back' && !next){ alert(TT('حدد موعد المتابعة.','Set the follow-up date.')); return; }
@@ -4509,7 +4578,7 @@ function saveCallLog(id){
 }
 // one call result → the job (shared by the call form and the quick buttons). Returns the confirmation text.
 function ccCommitCall(r, res, note, next, appt){
-  const now = new Date(), at = now.toISOString(), by = currentActorName();
+  const now = new Date(), at = now.toISOString(), by = ccActor(r);
   if(res==='no_answer' && !next){ const t = new Date(now.getTime()+864e5); next = t.toISOString().slice(0,10); }
   const call = {id:uid(), at, by, result:res, note, nextAt: next ? new Date(next+'T09:00:00').toISOString() : ''};
   if(appt){ r.ccAppointment = {at:appt.at, branchId:appt.branchId, by}; call.appointment = r.ccAppointment; }
@@ -4518,19 +4587,20 @@ function ccCommitCall(r, res, note, next, appt){
   r.calledAt = at; r.callNote = note || ccLabel(CC_RESULTS[res]); r.ccLastResult = res;
   if(call.nextAt) r.ccNextAt = call.nextAt; else delete r.ccNextAt;
   if(!Array.isArray(r.statusHistory)) r.statusHistory = [];
-  if(res==='notified' && r.status===ST.DONE) pushStatus(r, ST.READY, `${TT('الكول سنتر بلّغ الزبون','Call centre notified the customer')}${note?': '+note:''}`);
+  if(res==='notified' && r.status===ST.DONE) pushStatus(r, ST.READY, `${authRole==='branch'?TT('الفرع بلّغ الزبون','The branch notified the customer'):TT('الكول سنتر بلّغ الزبون','Call centre notified the customer')} (${by})${note?': '+note:''}`);
   else r.statusHistory.push({s:r.status, at, by, note:`📞 ${ccLabel(CC_RESULTS[res])}${call.amount?' ('+money(call.amount)+')':''}${note?': '+note:''}`});
   let msg = '';
   const br = branchName(r.branchId);
   if(res==='quote_ok'){
     r.quoteStatus = 'approved'; r.quoteAt = at;
     r.ccQuote = {result:'approved', at, by, amount:call.amount, note};
+    if(authRole==='branch') r.ccQuote.seenAt = at;   // the branch recorded it itself: nothing to confirm
     delete r.ccRecall;
     let moved = false;
     if([ST.RECV, ST.DIAG].includes(r.status) && !(swapNeedsApproval(r) && r.vocStatus!=='approved')){
-      pushStatus(r, ST.REPAIR, TT('الزبون وافق على السعر (الكول سنتر)','Customer approved the price (call centre)')); moved = true;
+      pushStatus(r, ST.REPAIR, authRole==='branch' ? TT(`الزبون وافق على السعر (${by})`,`Customer approved the price (${by})`) : TT('الزبون وافق على السعر (الكول سنتر)','Customer approved the price (call centre)')); moved = true;
     }
-    msg = TT(`✅ تم الاتصال بالزبون ووافق على السعر (${money(call.amount)} دينار).\nانبلغ مركز الصيانة: ${br}.${moved?'\nحالة الجهاز صارت «قيد الإصلاح».':''}`,
+    msg = TT(`✅ تم الاتصال بالزبون ووافق على السعر (${money(call.amount)} دينار).${authRole==='branch'?'':'\nانبلغ مركز الصيانة: '+br+'.'}${moved?'\nحالة الجهاز صارت «قيد الإصلاح».':''}`,
              `✅ Customer called and approved the price (${money(call.amount)} IQD).\nThe centre was notified: ${br}.${moved?'\nThe job moved to «In repair».':''}`);
   }else if(res==='quote_no'){
     r.quoteStatus = 'pending'; r.quoteAt = at;      // not final: the centre may ask the admin for a discount
@@ -4552,8 +4622,10 @@ function ccRejectOpen(r){ return !!(r && r.ccQuote && r.ccQuote.result==='reject
 // the call centre can call the customer about the price now
 function ccQuoteCallable(r){ return pendingReason(r)==='quote' && !r.discReq && !ccRejectOpen(r); }
 function quickQuote(id, res){
-  if(authRole!=='callcenter' && authRole!=='admin'){ alert(T('alertNoPermission')); return; }
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  if(!ccCanAct(r)){ alert(T('alertNoPermission')); return; }
+  // a branch records who called: the first time on this computer the full form asks for the name
+  if(authRole==='branch'){ if(!ccCallerSaved()){ openCallLog(id, res); return; } ccCallerPick = ccCallerSaved(); }
   const cost = jobCost(r);
   if(res!=='no_answer' && !(cost>0)){ alert(TT('الجوب ما بيه كلفة محددة بعد. اطلب الكلفة من الفرع أول.','No cost on this job yet. Ask the centre for the cost first.')); return; }
   let note = '';
@@ -4591,10 +4663,10 @@ function ccQuoteText(r){
   return `⏳ ${TT('بانتظار موافقة الزبون','Waiting for the customer')} · ${money(cost)}`;
 }
 function ccQuoteBtns(r, big){
-  if(authRole!=='callcenter' && authRole!=='admin') return '';
+  if(!ccCanAct(r)) return '';
   if(!ccQuoteCallable(r)) return '';
   const cls = big ? 'btn' : 'btn btn-sm';
-  if(!(jobCost(r)>0)) return r.costReq ? '' : `<button class="${cls}" style="border-color:#d97706;color:#b45309" onclick="ccAskCost('${r.id}')">💰 ${TT('اطلب الكلفة من الفرع','Ask the centre for the cost')}</button> `;
+  if(!(jobCost(r)>0)) return (r.costReq || authRole==='branch') ? (authRole==='branch' ? `<span style="font-size:11.5px;color:#b45309">⚠️ ${TT('حدد الكلفة بالجوب أول','Set the cost on the job first')}</span> ` : '') : `<button class="${cls}" style="border-color:#d97706;color:#b45309" onclick="ccAskCost('${r.id}')">💰 ${TT('اطلب الكلفة من الفرع','Ask the centre for the cost')}</button> `;
   return `<button class="${cls}" style="background:#16a34a;border-color:#16a34a;color:#fff" onclick="quickQuote('${r.id}','quote_ok')">✅ ${TT('وافق','Approved')}</button> `
        + `<button class="${cls}" style="background:#dc2626;border-color:#dc2626;color:#fff" onclick="quickQuote('${r.id}','quote_no')">❌ ${TT('رفض','Rejected')}</button> `
        + `<button class="${cls}" onclick="quickQuote('${r.id}','no_answer')">📵 ${TT('ما رد','No answer')}</button> `;
@@ -7371,7 +7443,7 @@ function ticketCard(r, compact){
     <div class="ticket st-${stIdx+1}">
       <div class="ticket-top">
         <div>
-          <div class="ticket-device">${deviceLabel(r)} <span class="status-badge status-${stIdx+1}">${DL(r.status)}</span>${isSwapRepair(r)?`<span class="status-badge badge-swap">SWAP</span>`:''}${notActiveBadge(r)}${swapKindBadge(r)}${isRefundSwap(r)?`<span class="status-badge badge-quote-pending">${TT('تعويض مالي','Compensation')}${r.refundAmount?': '+money(r.refundAmount):''}</span>`:''}${r.warrantyStatus?`<span class="status-badge ${r.warrantyStatus==='ضمن الضمان'?'badge-warranty-in':'badge-warranty-out'}">${DL(r.warrantyStatus)}</span>`:''}${quoteBadge(r)}${(!isSwapRepair(r) && r.repairType)?`<span class="status-badge ${r.repairType==='part'?((r.partsUsed||[]).length?'badge-branch':'badge-quote-pending'):'badge-branch'}">${r.repairType==='part'?((r.partsUsed||[]).length?TT('تبديل قطعة','Part replacement'):TT('يحتاج قطعة — ما انصرفت بعد','Needs a part — not issued yet')):repairTypeLabel(r.repairType)}</span>`:''}${(!isSwapRepair(r) && boardActionOf(r))?`<span class="status-badge ${boardActionOf(r)==='replace'?(r.newImei?'badge-quote-ok':'badge-quote-pending'):'badge-branch'}">${boardActionOf(r)==='replace'?TT('تبديل بورد','Board replaced')+(r.newImei?'':' — '+TT('ينتظر IMEI جديد','needs new IMEI')):TT('تصليح بورد','Board repaired')}</span>`:''}${partReqBadge(r)}${lateBadge(r)}${r.repeatOf?`<span class="status-badge badge-repeat" title="${TT('رجع خلال 30 يوم من الجوب','Returned within 30 days of job')} ${r.repeatOf}">${TT('راجع','Repeat')} ↺</span>`:''}${r.partArrivedAt && r.status===ST.PARTS?`<span class="status-badge badge-quote-ok">${TT('وصلت القطعة','Part arrived')} ✓</span>`:''}${r.branchId?`<span class="status-badge badge-branch">${branchName(r.branchId)}</span>`:''}</div>
+          <div class="ticket-device">${deviceLabel(r)} <span class="status-badge status-${stIdx+1}">${DL(r.status)}</span>${ccMiniBadge(r)}${isSwapRepair(r)?`<span class="status-badge badge-swap">SWAP</span>`:''}${notActiveBadge(r)}${swapKindBadge(r)}${isRefundSwap(r)?`<span class="status-badge badge-quote-pending">${TT('تعويض مالي','Compensation')}${r.refundAmount?': '+money(r.refundAmount):''}</span>`:''}${r.warrantyStatus?`<span class="status-badge ${r.warrantyStatus==='ضمن الضمان'?'badge-warranty-in':'badge-warranty-out'}">${DL(r.warrantyStatus)}</span>`:''}${quoteBadge(r)}${(!isSwapRepair(r) && r.repairType)?`<span class="status-badge ${r.repairType==='part'?((r.partsUsed||[]).length?'badge-branch':'badge-quote-pending'):'badge-branch'}">${r.repairType==='part'?((r.partsUsed||[]).length?TT('تبديل قطعة','Part replacement'):TT('يحتاج قطعة — ما انصرفت بعد','Needs a part — not issued yet')):repairTypeLabel(r.repairType)}</span>`:''}${(!isSwapRepair(r) && boardActionOf(r))?`<span class="status-badge ${boardActionOf(r)==='replace'?(r.newImei?'badge-quote-ok':'badge-quote-pending'):'badge-branch'}">${boardActionOf(r)==='replace'?TT('تبديل بورد','Board replaced')+(r.newImei?'':' — '+TT('ينتظر IMEI جديد','needs new IMEI')):TT('تصليح بورد','Board repaired')}</span>`:''}${partReqBadge(r)}${lateBadge(r)}${r.repeatOf?`<span class="status-badge badge-repeat" title="${TT('رجع خلال 30 يوم من الجوب','Returned within 30 days of job')} ${r.repeatOf}">${TT('راجع','Repeat')} ↺</span>`:''}${r.partArrivedAt && r.status===ST.PARTS?`<span class="status-badge badge-quote-ok">${TT('وصلت القطعة','Part arrived')} ✓</span>`:''}${r.branchId?`<span class="status-badge badge-branch">${branchName(r.branchId)}</span>`:''}</div>
           <div class="ticket-meta">${r.jobNo?`<span class="mono" style="font-weight:600;color:var(--violet-dark);">${T('jobCardNo')}: ${r.jobNo}</span> · `:''}${r.imei?('IMEI: '+r.imei+' · '):''}${r.newImei?(T('newImeiShort')+': '+r.newImei+' · '):''}<button class="link-btn" onclick="openCustomerHistory('${r.id}')" title="${TT('سجل الزبون','Customer history')}">${r.customerName}</button>${r.agentName?` · ${agentLine(r)}`:''}${visits?` <span style="font-size:11px;color:var(--muted);">(${TT('زيارات سابقة','previous visits')}: ${visits})</span>`:''} · ${r.phone} · ${T('receivedOn')} ${fmtDate(r.createdAt)}${r.deliveredAt?' · '+T('deliveredOn')+' '+fmtDate(r.deliveredAt):''} · ${T('jobAgeLabel')}: ${jobAgeDays(r)} ${T('daysLabel')}${r.technician?' · '+T('technicianLabel')+' '+r.technician:''}${(!out && expiry)?` · ${TT('الضمان لغاية','Warranty until')} ${fmtISODate(expiry)}`:''}</div>
           ${(r.photoBefore||r.photoAfter)?`<div class="ticket-photos">
             ${r.photoBefore?`<a href="${r.photoBefore}" target="_blank" rel="noopener" class="ticket-photo-link"><img src="${r.photoBefore}" class="ticket-photo-thumb"><span>${T('photoBefore')}</span></a>`:''}
@@ -7585,6 +7657,7 @@ function openRepairModal(id){
     </div>
     </div>
     </div>
+    ${editing ? jobCallsHtml(editing) : ''}
     <div class="modal-actions">
       <button class="btn btn-primary" id="saveRepairBtn" onclick="saveRepair(${editing?`'${id}'`:'null'})">${T('save')}</button>
       <button class="btn" onclick="closeModal()">${T('cancel')}</button>
