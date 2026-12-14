@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14c', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14b', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14c', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -7232,6 +7232,26 @@ function toIntlPhone(p){
   if(d.length===10 && d.startsWith('7')) return '964'+d;
   return d;
 }
+// v2026.12.14c — the centre's name as the customer reads it (not the system code)
+const CENTRE_CITY = {ERB:['أربيل','Erbil'], BGH:['بغداد','Baghdad'], MUS:['الموصل','Mosul'], NJF:['النجف','Najaf'], BSR:['البصرة','Basra'], SUL:['السليمانية','Sulaymaniyah'], SEM:['السماوة','Samawah']};
+function centreDisplayName(branchId){
+  const n = String(branchName(branchId)||''); const m = n.toUpperCase().match(/SVC-([A-Z]{3})/);
+  const c = m && CENTRE_CITY[m[1]];
+  return c ? TT(`مركز صيانة الميدان – ${c[0]}`, `Al-Maidan Service Centre – ${c[1]}`) : n;
+}
+function readyNoticeText(r){
+  const due = (isOutWarranty(r) && (Number(r.estCost)||0)>0 && !r.paid) ? TT(`\n💰 المبلغ المطلوب: ${money(r.estCost)} د.ع`, `\n💰 Amount due: ${money(r.estCost)} IQD`) : '';
+  return TT(`مرحباً ${r.customerName||''} 👋\nنود إبلاغك بأن جهازك ${deviceLabel(r)} أصبح جاهزاً للاستلام ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 رقم الجوب: ${r.jobNo||'-'}${due}\n\nنرجو مراجعة المركز لاستلام جهازك، ويرجى إحضار وصل الاستلام.\nشكراً لاختيارك الميدان 🌷`,
+            `Hello ${r.customerName||''} 👋\nYour ${deviceLabel(r)} is ready for pickup ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 Job no.: ${r.jobNo||'-'}${due}\n\nPlease visit the centre to collect your device and bring your receipt.\nThank you for choosing Al-Maidan 🌷`);
+}
+function askReadyNotice(id){
+  const r = state.repairs.find(x=>x.id===id); if(!r) return;
+  if(normPhone(r.phone).length<7) return;
+  showModal(`<h3>📲 ${TT('الجهاز جاهز — بلّغ الزبون','The device is ready — tell the customer')}</h3>
+    <p style="font-size:13px;color:var(--muted);margin-top:-4px;">${rdEsc(r.jobNo||'')} · ${rdEsc(r.customerName||'')} · ${rdEsc(r.phone||'')}</p>
+    <pre style="white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.8;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px;margin:0;">${rdEsc(readyNoticeText(r))}</pre>
+    <div class="modal-actions"><button class="btn btn-primary" style="background:#16a34a;border-color:#16a34a;" onclick="closeModal();notifyCustomer('${r.id}','ready')">📲 ${TT('إرسال واتساب','Send on WhatsApp')}</button><button class="btn" onclick="closeModal()">${TT('بعدين','Later')}</button></div>`);
+}
 function waLink(phone, text){ return `https://wa.me/${toIntlPhone(phone)}?text=${encodeURIComponent(text)}`; }
 function notifyCustomer(id, kind){
   const r = state.repairs.find(x=>x.id===id);
@@ -7240,12 +7260,11 @@ function notifyCustomer(id, kind){
   const parts = (r.partsUsed||[]).reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.qty)||0),0);
   let msg;
   if(kind==='quote'){
-    msg = TT(`مرحباً ${r.customerName}،\nكلفة تصليح جهازك ${deviceLabel(r)}: ${money(r.estCost)} د.ع\n(أجور اليد ${money(r.laborCost||0)} + القطع ${money(parts)})\nرقم الجوب: ${r.jobNo||'-'}\nنرجو الرد بالموافقة أو الرفض.\n${branchName(r.branchId)}`,
+    msg = TT(`مرحباً ${r.customerName}،\nكلفة تصليح جهازك ${deviceLabel(r)}: ${money(r.estCost)} د.ع\n(أجور اليد ${money(r.laborCost||0)} + القطع ${money(parts)})\nرقم الجوب: ${r.jobNo||'-'}\nنرجو الرد بالموافقة أو الرفض.\n${centreDisplayName(r.branchId)}`,
              `Hello ${r.customerName},\nThe repair cost for your ${deviceLabel(r)} is ${money(r.estCost)} IQD\n(labour ${money(r.laborCost||0)} + parts ${money(parts)})\nJob no.: ${r.jobNo||'-'}\nPlease reply to approve or reject.\n${branchName(r.branchId)}`);
     r.quoteSentAt = new Date().toISOString();
   }else{
-    msg = TT(`مرحباً ${r.customerName}،\nجهازك ${deviceLabel(r)} جاهز للاستلام من ${branchName(r.branchId)}.\nرقم الجوب: ${r.jobNo||'-'}${(isOutWarranty(r)&&(Number(r.estCost)||0)>0&&!r.paid)?`\nالمبلغ المطلوب: ${money(r.estCost)} د.ع`:''}`,
-             `Hello ${r.customerName},\nYour ${deviceLabel(r)} is ready for pickup at ${branchName(r.branchId)}.\nJob no.: ${r.jobNo||'-'}${(isOutWarranty(r)&&(Number(r.estCost)||0)>0&&!r.paid)?`\nAmount due: ${money(r.estCost)} IQD`:''}`);
+    msg = readyNoticeText(r);
     r.notifiedAt = new Date().toISOString();
   }
   window.open(waLink(r.phone, msg), '_blank', 'noopener');
@@ -8069,6 +8088,7 @@ async function saveRepair(id){
     if(used){ alert(TT(`الـ IMEI الجديد مسجل أصلاً كجهاز بديل بالجوب ${used.jobNo||''}. ما يصير نفس الجهاز ينطي لزبونين.`, `This new IMEI is already used as a replacement in job ${used.jobNo||''}.`)); return; }
   }
   const prevRec = id ? state.repairs.find(x=>x.id===id) : null;
+  const prevStatus = prevRec ? prevRec.status : '';
   if(id && !prevRec){ alert(TT('الجوب انحذف من جهاز ثاني.','This job was deleted on another device.')); closeModal(); render(); return; }
   const pendNotes = settlePendingParts();   // parts approved meanwhile join the job's parts; rejected ones drop off
   // branches cannot go below the list price: a lower price becomes a discount request to the admin
@@ -8241,6 +8261,7 @@ async function saveRepair(id){
   saveRepairs();
   closeModal();
   render();
+  if(r.status===ST.READY && prevStatus!==ST.READY && (authRole==='branch' || authRole==='admin') && !ccNotifiedSince(r)) setTimeout(()=>askReadyNotice(r.id), 80);
   if(discLines.length) setTimeout(()=>alert(TT('انحفظ الجوب بسعر القائمة، وطلب الخصم راح للمدير. لمن يوافق يتعدل السعر بالجوب لوحده.','The job was saved at the list price and the discount request went to the admin. Once approved, the job price updates by itself.')), 50);
 }
 // A part with no price in the list, priced by hand in a job → a request to the admin to fix that price for every branch
