@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14b', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14b', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -4306,6 +4306,7 @@ const CC_RESULTS = {
   notified:   {ar:'انبلغ إن الجهاز جاهز', en:'Told the device is ready', c:'#2563eb'},
   quote_ok:   {ar:'وافق على السعر', en:'Approved the price', c:'#16a34a'},
   quote_no:   {ar:'رفض السعر', en:'Rejected the price', c:'#dc2626'},
+  quote_sent: {ar:'انرسلت الكلفة (واتساب)', en:'Price sent (WhatsApp)', c:'#7c3aed'},
   answered:   {ar:'رد – تم التواصل', en:'Answered', c:'#0891b2'},
   no_answer:  {ar:'ما رد', en:'No answer', c:'#64748b'},
   call_back:  {ar:'يتصل بعدين', en:'Call back later', c:'#d97706'},
@@ -4403,6 +4404,8 @@ function ccNotifiedSince(r){ const since = new Date((r.status===ST.DONE||r.statu
 function ccQueue(kind){ if(kind==='all') return ccQueueBase('all'); const set = new Set(ccQueueBase(kind)); return ccQueueBase('all').filter(r=>!r.ccClosed && set.has(r)).sort((a,b)=>new Date(a.ccNextAt||a.createdAt)-new Date(b.ccNextAt||b.createdAt)); }
 // the call-centre menu badge: every job in the action lists (each job counted once); «after delivery» follow-up is not counted
 function ccNavCount(){ const s = new Set(); ['due','notify','quote','rejwait','late','pickup'].forEach(k=>ccQueue(k).forEach(r=>s.add(r.id))); return s.size; }
+// tapping 📞 or WhatsApp opens the result form right after, so no contact goes unrecorded
+function ccAfterContact(id){ setTimeout(()=>{ if(!document.getElementById('cl_res')) openCallLog(id); }, 700); }
 function ccQueueBase(kind){
   const all = ccScope(); const now = Date.now(), day = 864e5;
   const open = all.filter(r=>!isClosedStatus(r.status));
@@ -4473,7 +4476,7 @@ function renderCCFollowUp(){
             <td>${rdEsc(deviceLabel(r))}</td><td>${rdEsc(branchName(r.branchId))}</td>
             <td><span class="status-badge">${rdEsc(r.status)}</span>${isOutWarranty(r)?`<div style="font-size:11.5px;margin-top:3px;">${ccQuoteText(r)}</div>`:''} <span style="font-size:11.5px;color:var(--muted)">${daysSince(r.createdAt)} ${T('daysLabel')}</span>${r.ccClosed?`<div style="font-size:11px;color:#dc2626">✕ ${TT('الاتصال ملغي','Call cancelled')}${r.ccClosed.note?' · '+rdEsc(r.ccClosed.note):''}</div>`:''}</td>
             <td><div style="display:flex;align-items:flex-start;gap:6px;">${ccCountLight(r)}<div>${lc?`<span class="status-badge" style="background:#fff;border:1px solid ${res?res.c:'#ccc'};color:${res?res.c:'inherit'}">${ccLabel(res)}</span><div style="font-size:11px;color:var(--muted)">${fmtDateTime(lc.at)}${r.ccNextAt?` · ${TT('متابعة','next')}: ${fmtDate(r.ccNextAt)}`:''}</div>`:`<span style="color:var(--muted);font-size:12px">${TT('ما انتصل بعد','Not called yet')}</span>`}</div></div>${ccLastNoteHtml(r)}</td>
-            <td onclick="event.stopPropagation()" class="cc-acts-td"><div class="cc-acts">${r.phone?`<a class="btn btn-sm" href="tel:${rdEsc(r.phone)}">📞</a> <a class="btn btn-sm" href="${waLink(r.phone, `${TT('مرحباً','Hello')} ${r.customerName||''}، ${TT('معك مركز صيانة الميدان بخصوص جهازك','this is Al-Maidan service centre about your device')} ${deviceLabel(r)} (${r.jobNo||''}).`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+            <td onclick="event.stopPropagation()" class="cc-acts-td"><div class="cc-acts">${r.phone?`<a class="btn btn-sm" href="tel:${rdEsc(r.phone)}" onclick="ccAfterContact('${r.id}')">📞</a> <a class="btn btn-sm" onclick="ccAfterContact('${r.id}')" href="${waLink(r.phone, `${TT('مرحباً','Hello')} ${r.customerName||''}، ${TT('معك مركز صيانة الميدان بخصوص جهازك','this is Al-Maidan service centre about your device')} ${deviceLabel(r)} (${r.jobNo||''}).`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
               ${ccQuoteBtns(r)}<button class="btn btn-sm btn-primary" onclick="openCallLog('${r.id}')">${TT('تسجيل مكالمة','Log call')}</button> <button class="btn btn-sm" title="${TT('إضافة ملاحظة على الجوب','Add a note to this job')}" onclick="openCCNote('${r.id}')">📝 ${TT('ملاحظة','Note')}</button>${authRole==='admin'?(r.ccClosed?` <button class="btn btn-sm" title="${TT('رجّع الاتصال لقوائم المتابعة','Put the call back in the follow-up lists')}" onclick="restoreCCFollow('${r.id}')">↩ ${TT('إرجاع','Restore')}</button>`:` <button class="btn btn-sm btn-danger" title="${TT('إلغاء الاتصال المعلق لهذا الجوب','Cancel the pending call for this job')}" onclick="cancelCCFollow('${r.id}')">✕ ${TT('إلغاء الاتصال','Cancel call')}</button>`):''}</div></td></tr>`; }).join('')
           : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">${TT('ماكو زبائن بهذي القائمة 👍','Nobody in this list 👍')}</td></tr>`}</tbody>
       </table>
@@ -4523,7 +4526,7 @@ function openCCJob(id){
   showModal(`
     <div style="display:flex;align-items:center;gap:10px;"><h3 style="margin:0;flex:1;">${rdEsc(r.jobNo||'-')} · ${rdEsc(r.customerName||'')}</h3><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
     <div class="appr-card" style="margin-top:10px;">
-      ${apprRow(T('receiptPhone'), r.phone?`<a class="mono" href="tel:${rdEsc(r.phone)}">${rdEsc(r.phone)}</a>`:'-')}${apprRow(T('colDevice'), rdEsc(deviceLabel(r)))}${apprRow('IMEI', `<span class="mono">${rdEsc(r.imei||'-')}</span>`)}
+      ${apprRow(T('receiptPhone'), r.phone?`<a class="mono" href="tel:${rdEsc(r.phone)}" onclick="ccAfterContact('${r.id}')">${rdEsc(r.phone)}</a>`:'-')}${apprRow(T('colDevice'), rdEsc(deviceLabel(r)))}${apprRow('IMEI', `<span class="mono">${rdEsc(r.imei||'-')}</span>`)}
       ${apprRow(T('colBranch'), rdEsc(branchName(r.branchId)))}${apprRow(TT('الحالة','Status'), rdEsc(r.status))}${apprRow(TT('العطل','Issue'), rdEsc(r.issue||''))}
       ${apprRow(TT('الكلفة','Cost'), (Number(r.estCost)||0)>0?`${money(r.estCost)} ${T('currency')}`:'')}${apprRow(TT('موافقة السعر','Price approval'), isOutWarranty(r)?ccQuoteText(r):'')}
       ${apprRow(TT('تاريخ الاستلام','Received'), fmtDateTime(r.createdAt))}${r.ccAppointment?apprRow(TT('موعد','Appointment'), `${fmtDateTime(r.ccAppointment.at)} · ${rdEsc(branchName(r.ccAppointment.branchId))}`):''}
@@ -7246,6 +7249,9 @@ function notifyCustomer(id, kind){
     r.notifiedAt = new Date().toISOString();
   }
   window.open(waLink(r.phone, msg), '_blank', 'noopener');
+  // v2026.12.14b — a WhatsApp notice counts as contact with the customer: it shows in the follow-up lists and the call-centre view
+  if(authRole==='branch' && !ccCallerPick) ccCallerPick = ccCallerSaved();
+  try{ ccCommitCall(r, kind==='quote' ? 'quote_sent' : 'notified', TT('رسالة واتساب','WhatsApp message'), '', null); }catch(e){ console.warn('notify log', e && e.message); }
   saveRepairs();
   logAudit('customer_notify', authRole, currentActorName(), `${kind==='quote'?TT('إرسال الكلفة','Quote sent'):TT('إبلاغ بالجاهزية','Ready notice')}: ${r.jobNo||''}`);
   render();
