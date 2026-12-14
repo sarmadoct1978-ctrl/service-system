@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14d', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14f', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14d', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14f', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -4406,10 +4406,11 @@ function ccQueue(kind){ if(kind==='all') return ccQueueBase('all'); const set = 
 function ccNavCount(){ const s = new Set(); ['due','notify','quote','rejwait','late','pickup'].forEach(k=>ccQueue(k).forEach(r=>s.add(r.id))); return s.size; }
 // tapping 📞 or WhatsApp opens the result form right after, so no contact goes unrecorded
 // WhatsApp from the follow-up list: a ready job gets the pickup message, a job waiting for the price gets the price message (both logged at once)
-function ccWaKind(r){ return (r.status===ST.DONE || r.status===ST.READY) ? 'ready' : (ccQuoteCallable(r) && jobCost(r)>0 ? 'quote' : ''); }
+function ccWaKind(r){ return (r.status===ST.DONE || r.status===ST.READY) ? 'ready' : (ccQuoteCallable(r) ? (jobCost(r)>0 ? 'quote' : 'nocost') : ''); }
 function ccWaClick(id){
   const r = state.repairs.find(x=>x.id===id); if(!r) return true;
   const k = ccWaKind(r);
+  if(k==='nocost'){ alert(TT('الجوب بانتظار موافقة الزبون بس ما بيه كلفة بعد. حدد الكلفة بالجوب أول، وبعدها ابعث الرسالة.','This job waits for the customer\'s approval but has no cost yet. Set the cost on the job first, then send the message.')); return false; }
   if(k){ notifyCustomer(id, k); render(); return false; }   // opens WhatsApp with the full message and records it
   ccAfterContact(id); return true;                        // other jobs: a short greeting, then the result form
 }
@@ -4631,7 +4632,8 @@ function jobCost(r){ return Number(r && r.estCost)||0; }
 // customer said no to the price and the centre / admin has not answered yet
 function ccRejectOpen(r){ return !!(r && r.ccQuote && r.ccQuote.result==='rejected' && !r.ccRecall && r.ccQuote.handled!=='refused'); }
 // the call centre can call the customer about the price now
-function ccQuoteCallable(r){ return pendingReason(r)==='quote' && !r.discReq && !ccRejectOpen(r); }
+// v2026.12.14f — only once the centre has set the cost: before that there is nothing to ask the customer
+function ccQuoteCallable(r){ return pendingReason(r)==='quote' && jobCost(r)>0 && !r.discReq && !ccRejectOpen(r); }
 function quickQuote(id, res){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
   if(!ccCanAct(r)){ alert(T('alertNoPermission')); return; }
@@ -7253,9 +7255,11 @@ function readyNoticeText(r){
             `Hello ${r.customerName||''} 👋\nYour ${deviceLabel(r)} is ready for pickup ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 Job no.: ${r.jobNo||'-'}${due}\n\nPlease visit the centre to collect your device and bring your receipt.\nThank you for choosing Al-Maidan 🌷`);
 }
 function quoteNoticeText(r){
-  const parts = (r.partsUsed||[]).reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.qty)||0),0);
-  return TT(`مرحباً ${r.customerName}،\nكلفة تصليح جهازك ${deviceLabel(r)}: ${money(r.estCost)} د.ع\n(أجور اليد ${money(r.laborCost||0)} + القطع ${money(parts)})\nرقم الجوب: ${r.jobNo||'-'}\nنرجو الرد بالموافقة أو الرفض.\n${centreDisplayName(r.branchId)}`,
-             `Hello ${r.customerName},\nThe repair cost for your ${deviceLabel(r)} is ${money(r.estCost)} IQD\n(labour ${money(r.laborCost||0)} + parts ${money(parts)})\nJob no.: ${r.jobNo||'-'}\nPlease reply to approve or reject.\n${branchName(r.branchId)}`);
+  // v2026.12.14e — the customer gets the final total only (no labour / parts split)
+  const parts = [...new Set((r.partsUsed||[]).filter(p=>p.rm!=='pending' && p.dq!=='pending').map(p=>String(p.name||'').trim()).filter(Boolean))];
+  const fix = parts.length ? parts.join('، ') : (r.repairType==='software' || (r.softwareOps||[]).length ? TT('سوفتوير','Software') : '');
+  return TT(`مرحباً ${r.customerName||''} 👋\nمعك ${centreDisplayName(r.branchId)} بخصوص جهازك.\n\n📱 الجهاز: ${deviceLabel(r)}\n🔖 رقم الجوب: ${r.jobNo||'-'}${r.issue?`\n🛠 العطل: ${r.issue}`:''}${fix?`\n🔧 الإصلاح: ${fix}`:''}\n\n💰 الكلفة الكلية: ${money(r.estCost)} د.ع\n\nالجهاز خارج الضمان، ونحتاج موافقتك حتى نبدأ بالتصليح.\n✅ للموافقة ردّ بكلمة: موافق\n❌ للرفض ردّ بكلمة: رفض\n\nشكراً لاختيارك الميدان 🌷`,
+            `Hello ${r.customerName||''} 👋\nThis is ${centreDisplayName(r.branchId)} about your device.\n\n📱 Device: ${deviceLabel(r)}\n🔖 Job no.: ${r.jobNo||'-'}${r.issue?`\n🛠 Fault: ${r.issue}`:''}${fix?`\n🔧 Repair: ${fix}`:''}\n\n💰 Total cost: ${money(r.estCost)} IQD\n\nThe device is out of warranty; we need your approval to start the repair.\n✅ To approve, reply: Approve\n❌ To refuse, reply: Refuse\n\nThank you for choosing Al-Maidan 🌷`);
 }
 function askReadyNotice(id){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
