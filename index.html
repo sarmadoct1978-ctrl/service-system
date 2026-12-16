@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.14f', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -966,7 +966,7 @@ const STR = {
     callCenterStatus:'حالة الاتصال', callCenterCalled:'تم الاتصال', callCenterNotCalled:'لم يتم الاتصال بعد',
     callCenterCalledCol:'تم الاتصال', callCenterNoteCol:'ملاحظة', auditCallCenterImport:'استيراد نتائج اتصال الكول سنتر',
     yes:'نعم', no:'لا',
-    xlTechnician:'الفني', xlPaid:'مسددة', xlRepairType:'نوع التصليح', xlPartsUsed:'القطع المبدلة', xlPartCodes:'أكواد القطع', xlPartsCost:'كلفة القطع', xlSoftware:'إجراءات السوفتوير', xlBoard:'إجراء البورد', xlTechNote:'ملاحظة الفني', xlLabor:'أجور العمل', importDevicesNew:'بطاقات عمل جديدة', importDevicesUpdated:'بطاقات عمل محدّثة', importDevicesSkipped:'صفوف تم تخطيها', auditDevicesImport:'استيراد تقرير الأجهزة (الجوبات)', auditActionDevicesImport:'استيراد الأجهزة',
+    xlTechnician:'الفني', xlPaid:'مسددة', xlRepairType:'نوع التصليح', xlPartsUsed:'القطع المبدلة', xlPartCodes:'أكواد القطع', xlPartsCost:'كلفة القطع', xlSoftware:'إجراءات السوفتوير', xlBoard:'إجراء البورد', xlTechNote:'ملاحظة الفني', xlBadPart:'القطعة العاطلة', xlLabor:'أجور العمل', importDevicesNew:'بطاقات عمل جديدة', importDevicesUpdated:'بطاقات عمل محدّثة', importDevicesSkipped:'صفوف تم تخطيها', auditDevicesImport:'استيراد تقرير الأجهزة (الجوبات)', auditActionDevicesImport:'استيراد الأجهزة',
     cancelJobBtn:'إلغاء الجوب', reactivateJobBtn:'إعادة تفعيل الجوب', confirmCancelJob:'هل تريد إلغاء هذا الجوب؟ اكتب سبب الإلغاء (اختياري) ثم اضغط موافق:', confirmReactivateJob:'هل تريد إعادة تفعيل هذا الجوب وإرجاعه لحالته السابقة؟', cancelledOn:'أُلغي في', cancelReasonLabel:'السبب:', auditDeviceCancelled:'إلغاء جوب', auditDeviceReactivated:'إعادة تفعيل جوب', auditActionDeviceCancel:'إلغاء جوب', auditActionDeviceReactivate:'إعادة تفعيل جوب',
     navSwaps:'أجهزة السواب', swapsTitle:'أجهزة السواب (SWAP)', swapsSub:'كل أجهزة الاستبدال مع IMEI القديم والجديد — اضغط على أي جهاز لعرض تفاصيله', swapDetailsTitle:'تفاصيل السواب', oldImeiLabel:'IMEI القديم', newImeiLabel:'IMEI الجديد', newImeiShort:'IMEI جديد', oldImeiHint:'يُكتب في حقل IMEI أعلاه', newDeviceModelLabel:'الجهاز البديل', newDeviceModelPh:'اتركه فارغاً إذا نفس الموديل', swapDateLabel:'تاريخ الاستبدال', swapNoteLabel:'ملاحظات السواب', swapNotePh:'مثال: رقم موافقة الشركة، اللون…', swapTotal:'إجمالي أجهزة السواب', swapDone:'تم الاستبدال', swapPending:'بانتظار الجهاز الجديد', swapFilterAll:'كل أجهزة السواب', swapSearchPh:'ابحث بالـ IMEI القديم أو الجديد أو الاسم أو رقم الجوب', swapNotYet:'لم يُستبدل بعد', newSwapBtn:'استلام جهاز سواب', enterNewImeiBtn:'إدخال IMEI الجديد', swapEmpty:'لا توجد أجهزة سواب', swapEmptyBody:'أجهزة الاستبدال (SWAP) تظهر هنا تلقائياً عند اختيار نوع العملية «استبدال (SWAP)».', alertSameImei:'IMEI الجديد نفس IMEI القديم، تأكد من الرقم.',
     mainWarehouse:'المخزن الرئيسي', warehouseBadge:'مسؤول المخزن · ', auditLoginWarehouse:'تسجيل دخول مسؤول المخزن الرئيسي', warehouseAccountTitle:'حساب مسؤول المخزن الرئيسي', warehouseAccountHint:'هذا الحساب يدير المخزن الرئيسي: إضافة القطع، استخراجها، وتحويلها بين المخزن الرئيسي والفروع، والموافقة على طلبات الفروع.', auditWarehouseAccountUpdated:'تحديث حساب مسؤول المخزن', directTransferTitle:'تحويل مباشر للقطع', directTransferBtn:'تحويل', directTransferHint:'تُخصم الكمية فوراً من المخزن المرسِل، وتُضاف للمستلِم بعد تأكيده الاستلام.', directLabel:'تحويل مباشر', issueStockTitle:'استخراج قطع من المخزن', issueStockBtn:'استخراج', issueStockShort:'استخراج', issueReasonLabel:'سبب الاستخراج', issueReasonPh:'مثال: تالف، بيع مباشر، إرجاع للمورد…', alertIssueReason:'الرجاء كتابة سبب الاستخراج', requestFromMainTitle:'طلب قطع من المخزن الرئيسي', requestFromMainBtn:'طلب من المخزن الرئيسي', branchRequestHint:'ابحث عن القطعة في المخزن الرئيسي واطلبها، وسيصلك التحويل بعد موافقة مسؤول المخزن.', requestsToApproveTitle:'طلبات الفروع بانتظار الموافقة', alertBranchRequestMainOnly:'يمكن للفروع طلب القطع من المخزن الرئيسي فقط', confirmDeletePart:'هل تريد حذف هذه القطعة من المخزون؟', auditStockAdded:'إضافة قطعة', auditStockEdited:'تعديل كمية', auditStockDeleted:'حذف قطعة', auditStockIssued:'استخراج قطع', auditStockImported:'استيراد مخزون', auditTransferDirect:'تحويل مباشر', auditActionStockAdd:'إضافة مخزون', auditActionStockEdit:'تعديل مخزون', auditActionStockDelete:'حذف قطعة', auditActionStockIssue:'استخراج مخزون', auditActionStockImport:'استيراد مخزون', auditActionTransferDirect:'تحويل مباشر',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.14f', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -1114,7 +1114,7 @@ const STR = {
     callCenterStatus:'Call status', callCenterCalled:'Called', callCenterNotCalled:'Not called yet',
     callCenterCalledCol:'Called', callCenterNoteCol:'Note', auditCallCenterImport:'Imported call center outcomes',
     yes:'Yes', no:'No',
-    xlTechnician:'Technician', xlPaid:'Paid', xlRepairType:'Repair type', xlPartsUsed:'Parts replaced', xlPartCodes:'Part codes', xlPartsCost:'Parts cost', xlSoftware:'Software work', xlBoard:'Board work', xlTechNote:'Technician note', xlLabor:'Labour', importDevicesNew:'New job cards', importDevicesUpdated:'Updated job cards', importDevicesSkipped:'Rows skipped', auditDevicesImport:'Imported devices (job cards) report', auditActionDevicesImport:'Devices import',
+    xlTechnician:'Technician', xlPaid:'Paid', xlRepairType:'Repair type', xlPartsUsed:'Parts replaced', xlPartCodes:'Part codes', xlPartsCost:'Parts cost', xlSoftware:'Software work', xlBoard:'Board work', xlTechNote:'Technician note', xlBadPart:'Broken part', xlLabor:'Labour', importDevicesNew:'New job cards', importDevicesUpdated:'Updated job cards', importDevicesSkipped:'Rows skipped', auditDevicesImport:'Imported devices (job cards) report', auditActionDevicesImport:'Devices import',
     cancelJobBtn:'Cancel job', reactivateJobBtn:'Reactivate job', confirmCancelJob:'Cancel this job? Enter a cancellation reason (optional) and press OK:', confirmReactivateJob:'Reactivate this job and return it to its previous status?', cancelledOn:'Cancelled on', cancelReasonLabel:'Reason:', auditDeviceCancelled:'Job cancelled', auditDeviceReactivated:'Job reactivated', auditActionDeviceCancel:'Job cancel', auditActionDeviceReactivate:'Job reactivate',
     navSwaps:'SWAP Devices', swapsTitle:'SWAP Devices', swapsSub:'All swap devices with old and new IMEI — click any device to see its details', swapDetailsTitle:'Swap details', oldImeiLabel:'Old IMEI', newImeiLabel:'New IMEI', newImeiShort:'New IMEI', oldImeiHint:'Entered in the IMEI field above', newDeviceModelLabel:'Replacement device', newDeviceModelPh:'Leave empty if same model', swapDateLabel:'Swap date', swapNoteLabel:'Swap notes', swapNotePh:'e.g. company approval no., color…', swapTotal:'Total swap devices', swapDone:'Swapped', swapPending:'Awaiting new device', swapFilterAll:'All swap devices', swapSearchPh:'Search by old/new IMEI, name or job no.', swapNotYet:'Not swapped yet', newSwapBtn:'Receive swap device', enterNewImeiBtn:'Enter new IMEI', swapEmpty:'No swap devices', swapEmptyBody:'Swap devices appear here automatically when the service type is “Swap (SWAP)”.', alertSameImei:'The new IMEI is the same as the old IMEI, please check the number.',
     mainWarehouse:'Main Warehouse', warehouseBadge:'Warehouse manager · ', auditLoginWarehouse:'Main warehouse manager login', warehouseAccountTitle:'Main warehouse manager account', warehouseAccountHint:'This account manages the main warehouse: adding parts, issuing them, transferring them between the main warehouse and branches, and approving branch requests.', auditWarehouseAccountUpdated:'Warehouse account updated', directTransferTitle:'Direct parts transfer', directTransferBtn:'Transfer', directTransferHint:'The quantity is deducted from the sender immediately and added to the receiver once they confirm receipt.', directLabel:'Direct', issueStockTitle:'Issue parts from stock', issueStockBtn:'Issue', issueStockShort:'Issue', issueReasonLabel:'Reason', issueReasonPh:'e.g. damaged, direct sale, returned to supplier…', alertIssueReason:'Please enter a reason', requestFromMainTitle:'Request parts from the main warehouse', requestFromMainBtn:'Request from main warehouse', branchRequestHint:'Search the main warehouse and request the part; the transfer is sent after the warehouse manager approves it.', requestsToApproveTitle:'Branch requests awaiting approval', alertBranchRequestMainOnly:'Branches can only request parts from the main warehouse', confirmDeletePart:'Delete this part from stock?', auditStockAdded:'Part added', auditStockEdited:'Quantity changed', auditStockDeleted:'Part deleted', auditStockIssued:'Parts issued', auditStockImported:'Stock imported', auditTransferDirect:'Direct transfer', auditActionStockAdd:'Stock add', auditActionStockEdit:'Stock edit', auditActionStockDelete:'Part delete', auditActionStockIssue:'Stock issue', auditActionStockImport:'Stock import', auditActionTransferDirect:'Direct transfer',
@@ -2323,6 +2323,7 @@ function renderSwapDetail(r){
       ${row(T('xlModel'), r.deviceModel)}
       ${row(T('newDeviceModelLabel'), r.newDeviceModel)}
       ${row(T('xlIssue'), r.issue)}
+      ${row(TT('القطعة العاطلة','Broken part'), badPartLabel(r))}
       ${row(T('xlWarranty'), DL(r.warrantyStatus||WARRANTY_STATUSES[0]))}
       ${row(T('xlCost'), money(r.estCost)+' '+T('currency'))}
       ${row(T('xlTechnician'), r.technician)}
@@ -2356,7 +2357,7 @@ function exportSwapsExcel(){
 
 /* ---------------- DEVICES (JOB CARDS) EXCEL IMPORT / EXPORT ---------------- */
 // 🔧 what was done on a job, for the Excel exports (parts, software, board, notes, labour)
-const REPAIR_XL_COLS = ['xlRepairType','xlPartsUsed','xlPartCodes','xlPartsCost','xlSoftware','xlBoard','xlTechNote','xlLabor'];
+const REPAIR_XL_COLS = ['xlRepairType','xlPartsUsed','xlPartCodes','xlPartsCost','xlSoftware','xlBoard','xlTechNote','xlLabor','xlBadPart'];
 function jobPartLines(r){
   const out = [];
   for(const p of (r.partsUsed||[])){
@@ -2373,7 +2374,7 @@ function jobRepairXl(r){
   const codes = lines.map(l=>l.code).filter(Boolean).join('، ');
   const cost = lines.filter(l=>l.live).reduce((a,l)=>a + l.qty*l.price, 0);
   const b = boardActionOf(r);
-  return [r.repairType ? repairTypeLabel(r.repairType) : '', parts, codes, cost||'', softwareOpsLabel(r.softwareOps), b && BOARD_XL[b] ? TT(BOARD_XL[b][0], BOARD_XL[b][1]) : '', r.techNote||'', Number(r.laborCost)||''];
+  return [r.repairType ? repairTypeLabel(r.repairType) : '', parts, codes, cost||'', softwareOpsLabel(r.softwareOps), b && BOARD_XL[b] ? TT(BOARD_XL[b][0], BOARD_XL[b][1]) : '', r.techNote||'', Number(r.laborCost)||'', badPartLabel(r)];
 }
 function repairTypeFromLabel(v){
   const s = String(v||'').trim().toLowerCase(); if(!s) return '';
@@ -2456,6 +2457,7 @@ function importDevicesExcel(evt){
         const softwareOps = swTxt ? swTxt.split(/[،,]/).map(x=>x.trim()).filter(Boolean) : null;
         const boardAction = boardFromLabel(pick(row,'xlBoard'));
         const techNote = txt(row,'xlTechNote');
+        const badPartIn = badPartFromText(txt(row,'xlBadPart'));
         const laborRaw = pick(row,'xlLabor');
         const laborCost = laborRaw==='' ? null : (Number(String(laborRaw).replace(/,/g,'')) || 0);
         const status = deviceValueFromLabel(pick(row,'status'), ALL_STATUSES);
@@ -2487,6 +2489,7 @@ function importDevicesExcel(evt){
           if(softwareOps && softwareOps.join('، ')!==softwareOpsLabel(existing.softwareOps)) upd.softwareOps = softwareOps;
           if(boardAction && boardAction!==existing.boardAction) upd.boardAction = boardAction;
           if(techNote && techNote!==existing.techNote) upd.techNote = techNote;
+          if(badPartIn && badPartLabel(existing)!==badPartIn.name) upd.badPart = badPartIn;
           if(laborCost!==null && laborCost!==(Number(existing.laborCost)||0)) upd.laborCost = laborCost;
           if(status && status!==existing.status){ upd.status = status; upd.statusHistory = [...(existing.statusHistory||[]), {s:status, at:new Date().toISOString(), by:currentActorName(), note:'Excel'}]; }
           if(serviceType) upd.serviceType = serviceType;
@@ -2515,7 +2518,7 @@ function importDevicesExcel(evt){
         const newJobNo = jobNo || await genJobNo(branchId, createdAt);
         state.repairs.push({
           id: uid(), jobNo:newJobNo, customerName, agentName, phone, branchId, deviceBrand, deviceModel, imei, newImei, swapDate: newImei ? new Date().toISOString() : '', issue,
-          estCost: estCost||0, technician, repairType: repairType||'', xlParts: partsTxt||'', softwareOps: softwareOps||[], boardAction: boardAction||'', techNote, status: status||STATUSES[0], serviceType: serviceType||SERVICE_TYPES[0],
+          estCost: estCost||0, technician, repairType: repairType||'', xlParts: partsTxt||'', softwareOps: softwareOps||[], badPart: badPartIn||null, boardAction: boardAction||'', techNote, status: status||STATUSES[0], serviceType: serviceType||SERVICE_TYPES[0],
           warrantyStatus: warrantyStatus||WARRANTY_STATUSES[0], partsUsed: [], photoBefore:null, photoAfter:null,
           paid: !!paid, paidAt: paid ? new Date().toISOString() : null, createdAt, updatedAt: new Date().toISOString(),
           statusHistory: [{s: stNew, at: createdAt, by: currentActorName(), note:'Excel'}], quoteStatus: (warrantyStatus===WARRANTY_STATUSES[1]) ? (((estCost||0)>0 || closedNew || [ST.DONE, ST.READY].includes(stNew))?'approved':'pending') : '', laborCost: laborCost!==null ? laborCost : (estCost||0),
@@ -7597,6 +7600,7 @@ function openRepairModal(id){
     <div class="form-row"><label>${TT('نوع العطل (اختار واحد أو أكثر)','Fault type (choose one or more)')}</label>
       ${(()=>{ const sel = editing ? (Array.isArray(editing.faults) ? editing.faults : faultsFromLegacy(editing.issue)) : []; return faultChipsHtml(sel); })()}
       <input id="f_issueNote" style="margin-top:8px;" placeholder="${TT('ملاحظة إضافية (اختياري) — مثل: سقط بالماي، يشتغل أحياناً','Extra note (optional) — e.g. dropped in water, works sometimes')}" value="${editing ? (Array.isArray(editing.faults) ? (editing.issueNote||'') : (faultsFromLegacy(editing.issue).length ? '' : (editing.issue||''))) : ''}"></div>
+    ${badPartFieldHtml(editing)}
     <div class="form-2col">
       <div class="form-row"><label>${TT('تاريخ التفعيل','Activation date')}</label><input id="f_activationDate" type="date" value="${editing&&editing.activationDate&&!editing.notActive?editing.activationDate:''}" max="${todayISO()}" ${editing&&editing.notActive?'disabled':''} onchange="updateWarrantyInfo(true);updateSwapRule()">
         <label class="na-check"><input type="checkbox" id="f_notActive" ${editing&&editing.notActive?'checked':''} onchange="toggleNotActive()"> Not Active <span style="font-weight:400;color:var(--muted);">— ${TT('الجهاز غير مفعّل','device not activated')}</span></label></div>
@@ -8105,6 +8109,17 @@ async function saveRepair(id){
   }
   const prevRec = id ? state.repairs.find(x=>x.id===id) : null;
   const prevStatus = prevRec ? prevRec.status : '';
+  // v2026.12.16 — the broken part: required on a SWAP (it decides the scrap at teardown); on a repair it is filled from the replaced part when left empty
+  let badType = g('f_badPart'); const badTxt = g('f_badPartTxt').trim();
+  if(!badType && !swap && g('f_repairType')==='part'){
+    for(const pu of modalPartsUsed){ const inv = state.inventory.find(q=>q.id===pu.invId); const pt = inv && inv.partType; if(pt && badPartTypes().includes(pt)){ badType = pt; break; } }
+  }
+  if(swap && !badType && !(prevRec && isClosedStatus(prevRec.status))){
+    alert(TT('جوب السواب لازم تحدد «القطعة العاطلة» (سبب السواب). هاي القطعة تطلع سكراب بذمة الفرع وقت التفكيك والباقي يرجع للمخزن.','A SWAP job needs the «Broken part» (the reason for the SWAP).'));
+    const el = document.getElementById('f_badPart'); if(el){ el.scrollIntoView({block:'center'}); el.focus(); } return;
+  }
+  if(badType==='أخرى' && !badTxt){ alert(TT('اخترت «أخرى» بالقطعة العاطلة، اكتب اسم القطعة بالتفاصيل.','You chose "Other" as the broken part; type its name in the detail box.')); return; }
+  const badPart = badType ? {type:badType, name: badType===BAD_NONE ? '' : (badTxt || biName(badType))} : null;
   if(id && !prevRec){ alert(TT('الجوب انحذف من جهاز ثاني.','This job was deleted on another device.')); closeModal(); render(); return; }
   const pendNotes = settlePendingParts();   // parts approved meanwhile join the job's parts; rejected ones drop off
   // branches cannot go below the list price: a lower price becomes a discount request to the admin
@@ -8147,7 +8162,7 @@ async function saveRepair(id){
   if(receivedISO && new Date(receivedISO) > new Date(Date.now()+5*60000)){ alert(TT('تاريخ الاستلام ما يصير بالمستقبل.','The received date cannot be in the future.')); return; }
   const repairType = g('f_repairType');
   const techNote = g('f_techNote').trim();
-  const fields = {pendingParts: JSON.parse(JSON.stringify(modalPendingParts)), techNote, boardAction, customerName, agentName, notActive, phone, branchId, deviceBrand, deviceModel, imei, issue, faults, issueNote, repairType, estCost, laborCost, quoteStatus, technician, serviceType, warrantyStatus, activationDate, warrantyMonths, warrantyExpiry, newImei, newDeviceModel, swapDate, swapNote, swapInvId, swapMarket, partsUsed: JSON.parse(JSON.stringify(modalPartsUsed)), softwareOps: [...modalSoftware], photoBefore:modalPhotoBefore, photoAfter:modalPhotoAfter};
+  const fields = {pendingParts: JSON.parse(JSON.stringify(modalPendingParts)), techNote, boardAction, customerName, agentName, notActive, phone, branchId, deviceBrand, deviceModel, imei, issue, faults, issueNote, repairType, estCost, laborCost, quoteStatus, technician, serviceType, warrantyStatus, activationDate, warrantyMonths, warrantyExpiry, newImei, newDeviceModel, swapDate, swapNote, swapInvId, swapMarket, badPart, partsUsed: JSON.parse(JSON.stringify(modalPartsUsed)), softwareOps: [...modalSoftware], photoBefore:modalPhotoBefore, photoAfter:modalPhotoAfter};
   Object.assign(fields, swapRule.fields);
   if(!swap){ if(repairType!=='part'){ fields.partsUsed = []; fields.pendingParts = []; } if(repairType!=='software') fields.softwareOps = []; }
   if(swap){
@@ -8475,7 +8490,7 @@ function defItems(){
     }
     for(const bp of ((r.disParts||{}).bad||[])){
       const id = 'dp:'+bp.code, s = (t.p||{})[id]||{};
-      out.push({kind:'part', key:'p|'+r.id+'|'+id, r, invId:id, code:bp.code, name:`${bp.name} (${TT('من تفكيك جهاز السواب','from the dismantled SWAP device')})`, st:s.st||'held', s, since:bp.at||r.disParts.at});
+      out.push({kind:'part', key:'p|'+r.id+'|'+id, r, invId:id, code:bp.code, name:`${bp.name} (${TT('سكراب من تفكيك جهاز السواب','scrap from the dismantled SWAP device')})`, st:s.st||'held', s, since:bp.at||r.disParts.at});
     }
   }
   return out;
@@ -8571,20 +8586,32 @@ function disGenericCats(q){
 }
 function disCat(code){ return catByCode(code) || disGen[normCode(code)] || null; }
 // the form: which parts work (→ branch stock) and which part is broken (→ owed by the branch until it reaches the main warehouse)
+function disDevSt(r, later){ const d = (r.defTrack||{}).dev||{}; if(later || d.st==='dis') return d.prevSt||'held'; const x = defItems().find(y=>y.kind==='dev' && y.r.id===r.id); return x ? x.st : (d.st||'held'); }
 function openDismantleForm(id, later){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
   const q = {brand:r.deviceBrand||'', model:r.deviceModel||''}; let cats = tdCatalogFor(q).filter(c=>!/(براغي|برغي|screw)/i.test([c.nameAr,c.nameEn,c.partType].join(' '))); const generic = !cats.length;   // screws are not recovered from a teardown
   if(generic) cats = disGenericCats(q); else disGen = {};
   const E = rdEsc, left = disQueue.length;
+  // v2026.12.16 — the broken part chosen on the job is ticked (and locked) as scrap; everything else is ticked as working
+  const bp = (r.badPart && r.badPart.type && r.badPart.type!==BAD_NONE) ? r.badPart : null;
+  const lock = !!bp && authRole!=='admin';
+  const badCat = bp ? cats.find(c=>c.partType===bp.type) : null;
+  const preBadTxt = bp && !badCat ? (bp.name||bp.type) : '';
+  const atMain = disDevSt(r, later)==='recv';
+  const destHtml = atMain
+    ? `<div style="font-size:12.5px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:6px 8px;">📦 ${TT('الجهاز واصل للمخزن الرئيسي، فالقطع الشغالة تنضاف لمخزن المخزن الرئيسي مباشرة.','The device is at the main warehouse: the working parts go straight into its stock.')}</div><input type="hidden" id="dis_dest" value="main_direct">`
+    : `<div class="form-row" style="margin:0;"><label>${TT('القطع الشغالة تروح لـ','Working parts go to')}</label><select id="dis_dest" onchange="disSummary()"><option value="branch">${TT('مخزن','Stock of')} ${E(branchName(r.branchId))}</option><option value="main">${TT('المخزن الرئيسي (تحويل — المخزن يأكد الاستلام)','Main warehouse (transfer — it confirms receipt)')}</option></select></div>`;
   showModal(`<h3>🔩 ${later?TT('تسجيل قطع جهاز تفكك','Record the parts of a dismantled device'):TT('تفكيك جهاز عاطل','Dismantle a defective device')} — ${E(deviceLabel(r))} · <span class="mono">${E(r.imei||'')}</span></h3>
-    <p style="font-size:12.5px;color:var(--muted);margin-top:-4px;line-height:1.7;">${TT(`الجوب ${E(r.jobNo||'')} · ${E(branchName(r.branchId))}. أشّر على القطع اللي <b>تشتغل</b> حتى تنضاف لمخزن ${E(branchName(r.branchId))}، وعلى القطعة <b>العاطلة</b> (سبب السواب) حتى تنسجل بذمة الفرع لحد ما ترسل للمخزن الرئيسي.`, `Job ${E(r.jobNo||'')} · ${E(branchName(r.branchId))}. Tick the <b>working</b> parts (added to the branch stock) and the <b>broken</b> part (owed by the branch until it reaches the main warehouse).`)}${left?` <b>${TT(`باقي ${left} جهاز بعده`,`${left} more after this`)}</b>`:''}</p>
-    ${generic?`<p style="font-size:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;margin:0 0 6px;">${TT(`ما بالأصناف قطع مسجلة لموديل ${E(q.brand)} ${E(q.model)}، فهاي قائمة بأنواع القطع. القطع الشغالة تنضاف لمخزن ${E(branchName(r.branchId))} كأصناف جديدة باسم الموديل.`, `No catalog parts for this model — showing part types. Working parts are added to stock as new items for this model.`)}</p>`:''}
-    ${cats.length?`<div style="display:flex;gap:6px;margin-bottom:6px;"><button type="button" class="btn btn-sm" onclick="document.querySelectorAll('.dis-ok').forEach(c=>{ if(!c.closest('tr').querySelector('.dis-bad').checked) c.checked=true; });disSummary()">☑ ${TT('كل الباقي شغال','Mark the rest working')}</button><button type="button" class="btn btn-sm" onclick="document.querySelectorAll('.dis-ok,.dis-bad').forEach(c=>c.checked=false);disSummary()">${TT('مسح','Clear')}</button></div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:-4px;line-height:1.7;">${TT(`الجوب ${E(r.jobNo||'')} · ${E(branchName(r.branchId))}. أشّر على القطع اللي <b>تشتغل</b> حتى تنضاف للمخزن، والقطعة <b>العاطلة</b> تطلع <b>سكراب بذمة الفرع</b> لحد ما توصل المخزن الرئيسي.`, `Job ${E(r.jobNo||'')} · ${E(branchName(r.branchId))}. Tick the <b>working</b> parts (added to stock); the <b>broken</b> part becomes <b>scrap owed by the branch</b> until it reaches the main warehouse.`)}${left?` <b>${TT(`باقي ${left} جهاز بعده`,`${left} more after this`)}</b>`:''}</p>
+    ${bp?`<p style="font-size:12.5px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:6px 8px;margin:0 0 6px;">⚠️ ${TT('القطعة العاطلة المحددة بالجوب:','Broken part set on the job:')} <b>${E(badPartLabel(r))}</b>${lock?` — ${TT('مقفولة، بس المدير يغيرها','locked; only the admin can change it')}`:''}. ${TT('باقي القطع مأشّرة «تشتغل»، شيل الصح من أي قطعة ناقصة أو مكسورة.','The other parts are ticked as working; untick any missing or damaged part.')}</p>`:''}
+    ${generic?`<p style="font-size:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;margin:0 0 6px;">${TT(`ما بالأصناف قطع مسجلة لموديل ${E(q.brand)} ${E(q.model)}، فهاي قائمة بأنواع القطع. القطع الشغالة تنضاف للمخزن كأصناف جديدة باسم الموديل.`, `No catalog parts for this model — showing part types. Working parts are added to stock as new items for this model.`)}</p>`:''}
+    ${cats.length?`<div style="display:flex;gap:6px;margin-bottom:6px;"><button type="button" class="btn btn-sm" onclick="document.querySelectorAll('.dis-ok:not(:disabled)').forEach(c=>{ if(!c.closest('tr').querySelector('.dis-bad').checked) c.checked=true; });disSummary()">☑ ${TT('كل الباقي شغال','Mark the rest working')}</button><button type="button" class="btn btn-sm" onclick="document.querySelectorAll('.dis-ok:not(:disabled),.dis-bad:not(:disabled)').forEach(c=>c.checked=false);disSummary()">${TT('مسح','Clear')}</button></div>
     <div style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;">
-    <table class="appr-tbl" style="width:100%;"><thead><tr><th>${TT('تشتغل → المخزن','Works → stock')}</th><th>${TT('عاطلة → ذمة الفرع','Broken → owed')}</th><th>${TT('القطعة','Part')}</th><th>${T('colCode')}</th></tr></thead><tbody>
-    ${cats.map(c=>`<tr><td style="text-align:center"><input type="checkbox" class="dis-ok" value="${E(c.code)}" data-name="${E(catStockName(c))}" onchange="if(this.checked){const b=this.closest('tr').querySelector('.dis-bad'); if(b) b.checked=false;} disSummary()"></td><td style="text-align:center"><input type="checkbox" class="dis-bad" value="${E(c.code)}" data-name="${E(catStockName(c))}" onchange="if(this.checked){const b=this.closest('tr').querySelector('.dis-ok'); if(b) b.checked=false;} disSummary()"></td><td>${E(catStockName(c))}<div style="font-size:11px;color:var(--muted)">${E(biName(c.partType||''))}</div></td><td class="mono">${E(c.code)}</td></tr>`).join('')}
-    </tbody></table></div>`:`<p style="font-size:12.5px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px;">${TT(`ما لگيت أصناف لموديل ${E(q.brand)} ${E(q.model)}، فما تكدر تضيف قطع شغالة للمخزن. اكتب القطعة العاطلة جوه حتى تنسجل بذمة الفرع، أو خلي المخزن يضيف أصناف الموديل أول.`, `No catalog parts for ${E(q.brand)} ${E(q.model)}. Type the broken part below so it is owed by the branch, or add the model's parts first.`)}</p>`}
-    <div class="form-row" style="margin-top:10px;"><label>${TT('قطعة عاطلة مو موجودة بالقائمة (اختياري)','A broken part not in the list (optional)')}</label><input id="dis_badTxt" oninput="disSummary()" placeholder="${TT('مثال: بورد','e.g. board')}"></div>
+    <table class="appr-tbl" style="width:100%;"><thead><tr><th>${TT('تشتغل → المخزن','Works → stock')}</th><th>${TT('عاطلة → سكراب بذمة الفرع','Broken → scrap owed')}</th><th>${TT('القطعة','Part')}</th><th>${T('colCode')}</th></tr></thead><tbody>
+    ${cats.map(c=>{ const isBad = !!badCat && c.code===badCat.code, okOn = !!bp && !isBad, dis = lock && isBad ? 'disabled' : ''; return `<tr${isBad?' style="background:#fef2f2"':''}><td style="text-align:center"><input type="checkbox" class="dis-ok" value="${E(c.code)}" data-name="${E(catStockName(c))}" ${okOn?'checked':''} ${dis} onchange="if(this.checked){const b=this.closest('tr').querySelector('.dis-bad'); if(b) b.checked=false;} disSummary()"></td><td style="text-align:center"><input type="checkbox" class="dis-bad" value="${E(c.code)}" data-name="${E(catStockName(c))}" ${isBad?'checked':''} ${dis} onchange="if(this.checked){const b=this.closest('tr').querySelector('.dis-ok'); if(b) b.checked=false;} disSummary()"></td><td>${E(catStockName(c))}<div style="font-size:11px;color:var(--muted)">${E(biName(c.partType||''))}</div></td><td class="mono">${E(c.code)}</td></tr>`; }).join('')}
+    </tbody></table></div>`:`<p style="font-size:12.5px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px;">${TT(`ما لگيت أصناف لموديل ${E(q.brand)} ${E(q.model)}، فما تكدر تضيف قطع شغالة للمخزن. اكتب القطعة العاطلة جوه حتى تنسجل سكراب بذمة الفرع، أو خلي المخزن يضيف أصناف الموديل أول.`, `No catalog parts for ${E(q.brand)} ${E(q.model)}. Type the broken part below so it is owed by the branch, or add the model's parts first.`)}</p>`}
+    <div class="form-row" style="margin-top:10px;"><label>${TT('قطعة عاطلة مو موجودة بالقائمة (اختياري)','A broken part not in the list (optional)')}</label><input id="dis_badTxt" value="${E(preBadTxt)}" ${lock&&preBadTxt?'readonly':''} oninput="disSummary()" placeholder="${TT('مثال: بورد','e.g. board')}"></div>
+    ${destHtml}
     <div id="disSum" data-inv="${E(disFromInv||'')}" data-branch="${E(branchName(r.branchId))}" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;"></div>
     <div class="modal-actions"><button class="btn btn-primary" onclick="doDismantle('${r.id}', ${later?'true':'false'})">🔩 ${TT('تنفيذ التفكيك','Do the teardown')}</button><button class="btn" onclick="disQueue=[];disFromInv='';closeModal();render()">${T('cancel')}</button></div>`, {wide:true});
   disSummary();
@@ -8596,8 +8623,10 @@ function disSummary(){
   const bad = [...document.querySelectorAll('.dis-bad:checked')].map(x=>x.dataset.name||x.value);
   const txt = String((document.getElementById('dis_badTxt')||{}).value||'').trim(); if(txt) bad.push(txt);
   const col = (title, list, c, bg, empty)=>`<div style="border:1px solid ${c}55;background:${bg};border-radius:10px;padding:8px 10px;font-size:12.5px;"><b style="color:${c}">${title} (${list.length})</b>${list.length?`<ul style="margin:4px 0 0;padding-inline-start:18px;">${list.map(n=>`<li>${E(n)}</li>`).join('')}</ul>`:`<div style="color:var(--muted);margin-top:4px;">${empty}</div>`}</div>`;
-  box.innerHTML = col(`✅ ${TT('تنضاف لمخزن','Into stock of')} ${E(br)}`, ok, '#16a34a', '#f0fdf4', TT('ما أشّرت على قطع شغالة','No working parts ticked'))
-                + col(`⚠️ ${TT('تبقى بالعواطل بذمة','Owed (defective) by')} ${E(br)}`, bad, '#dc2626', '#fef2f2', TT('أشّر على القطعة العاطلة','Tick the broken part'));
+  const dest = (document.getElementById('dis_dest')||{}).value||'branch';
+  const okTitle = dest==='main_direct' ? TT('تنضاف لمخزن المخزن الرئيسي','Into the main warehouse stock') : dest==='main' ? TT('تنبعث تحويل للمخزن الرئيسي','Sent as a transfer to the main warehouse') : `${TT('تنضاف لمخزن','Into stock of')} ${E(br)}`;
+  box.innerHTML = col(`✅ ${okTitle}`, ok, '#16a34a', '#f0fdf4', TT('ما أشّرت على قطع شغالة','No working parts ticked'))
+                + col(`♻️ ${TT('سكراب بذمة','Scrap owed by')} ${E(br)}`, bad, '#dc2626', '#fef2f2', TT('أشّر على القطعة العاطلة','Tick the broken part'));
 }
 function doDismantle(id, later){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
@@ -8609,12 +8638,30 @@ function doDismantle(id, later){
   const bad = badCodes.map(c=>{ const k = disCat(c)||{code:c}; return {code:k.code||c, name:catStockName(k)||c, at, by}; });
   if(badTxt) bad.push({code:'TXT-'+badTxt.replace(/\s+/g,'-').toUpperCase().slice(0,30), name:badTxt, at, by});
   if(!bad.length && !confirm(TT('ما أشّرت على أي قطعة عاطلة — الجهاز يطلع من ذمة الفرع وما يبقى منه شي بذمته. نكمل؟','No broken part ticked — the device leaves the branch account and nothing from it stays owed. Continue?'))) return;
-  if(!confirm(TT(`تنفيذ التفكيك؟ الجهاز العاطل يطلع من قائمة الأجهزة العاطلة.\n• ${ok.length} قطعة شغالة تنضاف لمخزن ${branchName(r.branchId)}\n• ${bad.length} قطعة عاطلة تبقى بالعواطل بذمة ${branchName(r.branchId)}`, `Confirm: ${ok.length} working parts into ${branchName(r.branchId)} stock and ${bad.length} broken parts owed by ${branchName(r.branchId)}.`))) return;
+  const dest = (document.getElementById('dis_dest')||{}).value||'branch';
+  const okWhere = dest==='main_direct' ? TT('تنضاف لمخزن المخزن الرئيسي','go into the main warehouse stock') : dest==='main' ? TT('تنبعث تحويل للمخزن الرئيسي (يأكد الاستلام)','are sent as a transfer to the main warehouse') : `${TT('تنضاف لمخزن','go into the stock of')} ${branchName(r.branchId)}`;
+  if(!confirm(TT(`تنفيذ التفكيك؟ الجهاز العاطل يطلع من قائمة الأجهزة العاطلة.\n• ${ok.length} قطعة شغالة ${okWhere}\n• ${bad.length} قطعة عاطلة تطلع سكراب بذمة ${branchName(r.branchId)}`, `Confirm: ${ok.length} working parts ${okWhere}; ${bad.length} broken parts become scrap owed by ${branchName(r.branchId)}.`))) return;
   const ref = 'defdis:'+r.id;
+  const loc = dest==='main_direct' ? MAIN_WH_ID : r.branchId;
+  const rowsUsed = {};
   const kept = ok.map(code=>{ const c = disCat(code)||{code};
-    let row = state.inventory.find(p=>p.branchId===r.branchId && !p.defective && normCode(p.code||'')===normCode(code));
-    if(!row) row = newStockItem({branchId:r.branchId, code:c.code, name:catStockName(c)||c.code, brand:c.brand||r.deviceBrand||'', partType:c.partType||'', model:c.model||r.deviceModel||'', threshold:0, costPrice:Number(c.cost)||0, sellPrice:Number(c.price)||0}, 0);
-    addMove(row.id, 1, 'teardown_in', ref); return {code:row.code, name:row.name}; });
+    let row = state.inventory.find(p=>p.branchId===loc && !p.defective && normCode(p.code||'')===normCode(code));
+    if(!row) row = newStockItem({branchId:loc, code:c.code, name:catStockName(c)||c.code, brand:c.brand||r.deviceBrand||'', partType:c.partType||'', model:c.model||r.deviceModel||'', threshold:0, costPrice:Number(c.cost)||0, sellPrice:Number(c.price)||0}, 0);
+    addMove(row.id, 1, 'teardown_in', ref); rowsUsed[row.id] = (rowsUsed[row.id]||0)+1; return {code:row.code, name:row.name, loc}; });
+  // to the main warehouse from a branch: the parts leave the branch as a transfer, the warehouse confirms receipt
+  let trCount = 0;
+  if(dest==='main' && kept.length){
+    for(const [rid, n] of Object.entries(rowsUsed)){
+      const item = state.inventory.find(i=>i.id===rid); if(!item) continue;
+      const t = { id: uid(), itemId: item.id, code: item.code, name: item.name, brand: item.brand||'', partType: item.partType||'', model: item.model||'', color: item.color||'', costPrice: item.costPrice, sellPrice: item.sellPrice, dealerPrice: item.dealerPrice||0,
+        qty:n, fromBranchId: item.branchId, toBranchId: MAIN_WH_ID, status:'in_transit', note: TT(`قطع من تفكيك ${r.jobNo||''}`, `Parts from teardown ${r.jobNo||''}`), direct:true, teardownJobId:r.id, jobNo:r.jobNo||'', teardown:true,
+        requestedBy: by, requestedAt: at, sentAt: at, sentBy: by };
+      addMove(item.id, -n, 'transfer_out', 'tr:'+t.id, 'trS_'+t.id);
+      state.transfers.push(t); trCount++;
+      kept.filter(k=>normCode(k.code)===normCode(item.code)).forEach(k=>{ k.tr = t.id; });
+    }
+    pushNotif(notifTo(MAIN_WH_ID), 'transfer', null, TT(`انبعثت قطع من تفكيك جهاز ${r.jobNo||''} من ${branchName(r.branchId)} — أكّد الاستلام لما توصل`, `Teardown parts from ${r.jobNo||''} were sent from ${branchName(r.branchId)} — confirm receipt`), {page:'transfers'});
+  }
   if(!later){
     const x = defScope(defItems()).find(y=>y.kind==='dev' && y.r.id===r.id);
     const s = (r.defTrack||{}).dev||{}; let inv = state.inventory.find(i=>i.id===(s.locInv||r.defInvId));
@@ -8624,10 +8671,11 @@ function doDismantle(id, later){
     if(x) setDefTrack(r, x, {st:'dis', disAt:at, disBy:by, prevSt:x.st});
   }
   const prev = r.disParts || {ok:[], bad:[]};
-  r.disParts = {at:prev.at||at, by:prev.by||by, ok:[...(prev.ok||[]), ...kept], bad:[...(prev.bad||[]), ...bad.filter(b=>!(prev.bad||[]).some(p=>p.code===b.code))]};
+  r.disParts = {at:prev.at||at, by:prev.by||by, dest, ok:[...(prev.ok||[]), ...kept], bad:[...(prev.bad||[]), ...bad.filter(b=>!(prev.bad||[]).some(p=>p.code===b.code))]};
+  if(dest==='main_direct' && bad.length){ const t = JSON.parse(JSON.stringify(r.defTrack||{})); t.p = t.p||{}; bad.forEach(b=>{ const k = 'dp:'+b.code; if(!t.p[k]) t.p[k] = {st:'recv', recvAt:at, recvBy:by}; }); r.defTrack = t; }   // dismantled at the warehouse: the scrap is already there
   r.updatedAt = at;
-  saveRepairs(); saveStockMoves(); saveInventory();
-  logAudit('def_dismantle', authRole, by, `${TT('تفكيك جهاز عاطل','Defective device dismantled')}: ${r.imei||''} (${r.jobNo||''}) — ${TT('للمخزن','to stock')}: ${kept.map(k=>k.code).join('، ')||'-'} — ${TT('بذمة الفرع','owed by branch')}: ${bad.map(b=>b.name).join('، ')||'-'}`);
+  saveRepairs(); saveStockMoves(); saveInventory(); if(trCount) saveTransfers();
+  logAudit('def_dismantle', authRole, by, `${TT('تفكيك جهاز عاطل','Defective device dismantled')}: ${r.imei||''} (${r.jobNo||''}) — ${dest==='main'?TT('تحويل للمخزن الرئيسي','transfer to main'):dest==='main_direct'?TT('للمخزن الرئيسي','to main stock'):TT('للمخزن','to stock')}: ${kept.map(k=>k.code).join('، ')||'-'} — ${TT('سكراب بذمة الفرع','scrap owed by branch')}: ${bad.map(b=>b.name).join('، ')||'-'}`);
   closeModal();
   if(disQueue.length) openDismantleForm(disQueue.shift(), false); else { disFromInv = ''; render(); }
 }
@@ -8672,18 +8720,21 @@ function undoDismantle(id){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
   const s = (r.defTrack||{}).dev||{}; if(s.st!=='dis') return;
   const dp = r.disParts || {ok:[], bad:[]};
-  const moved = (dp.bad||[]).filter(b=>{ const st = (((r.defTrack||{}).p||{})['dp:'+b.code]||{}).st; return st && st!=='held' && st!=='kept'; });
+  const moved = dp.dest==='main_direct' ? [] : (dp.bad||[]).filter(b=>{ const st = (((r.defTrack||{}).p||{})['dp:'+b.code]||{}).st; return st && st!=='held' && st!=='kept'; });
   if(moved.length){ alert(TT(`ما يصير التراجع: القطعة العاطلة «${moved.map(b=>b.name).join('، ')}» انرسلت أو وصلت المخزن. رجّعها أول.`, `Cannot undo: the broken part (${moved.map(b=>b.name).join(', ')}) was already sent or received.`)); return; }
   // the working parts must still be in the branch stock
-  const need = {}; (dp.ok||[]).forEach(k=>{ need[k.code] = (need[k.code]||0)+1; });
+  const transit = (dp.ok||[]).filter(k=>{ const t = k.tr && (state.transfers||[]).find(x=>x.id===k.tr); return t && t.status==='in_transit'; });
+  if(transit.length){ alert(TT('ما يصير التراجع: قطع التفكيك بالطريق للمخزن الرئيسي. استلمها أو امسح التحويل أول.','Cannot undo: the teardown parts are on the way to the main warehouse. Receive or delete the transfer first.')); return; }
+  const need = {}; (dp.ok||[]).forEach(k=>{ const t = k.tr && (state.transfers||[]).find(x=>x.id===k.tr); const where = t && t.status==='received' ? MAIN_WH_ID : (k.loc||r.branchId); const kk = where+'|'+k.code; need[kk] = (need[kk]||0)+1; });
   const rows = [], short = [];
-  for(const code of Object.keys(need)){
-    const row = state.inventory.find(p=>p.branchId===r.branchId && !p.defective && normCode(p.code||'')===normCode(code));
-    if(!row || (Number(row.qty)||0) < need[code]) short.push(`${row?row.name:code} (${TT('المتوفر','available')}: ${row?row.qty:0})`); else rows.push([row, need[code]]);
+  for(const kk of Object.keys(need)){
+    const [where, code] = [kk.slice(0, kk.indexOf('|')), kk.slice(kk.indexOf('|')+1)];
+    const row = state.inventory.find(p=>p.branchId===where && !p.defective && normCode(p.code||'')===normCode(code));
+    if(!row || (Number(row.qty)||0) < need[kk]) short.push(`${row?row.name:code} — ${branchName(where)} (${TT('المتوفر','available')}: ${row?row.qty:0})`); else rows.push([row, need[kk]]);
   }
   if(short.length){ alert(TT(`ما يصير التراجع: هذي القطع انصرفت من مخزن الفرع:\n${short.join('\n')}`, `Cannot undo: these parts already left the branch stock:\n${short.join('\n')}`)); return; }
   const back = s.prevSt || 'held';
-  if(!confirm(TT(`التراجع عن تفكيك ${deviceLabel(r)} · ${r.imei||''}؟\n• الجهاز يرجع للأجهزة العاطلة بحالة «${defStLabel(back)}»\n• ${rows.reduce((a,x)=>a+x[1],0)} قطعة شغالة تنشال من مخزن ${branchName(r.branchId)}\n• ${(dp.bad||[]).length} قطعة عاطلة تنشال من الذمة`, `Undo the dismantle of ${deviceLabel(r)}?`))) return;
+  if(!confirm(TT(`التراجع عن تفكيك ${deviceLabel(r)} · ${r.imei||''}؟\n• الجهاز يرجع للأجهزة العاطلة بحالة «${defStLabel(back)}»\n• ${rows.reduce((a,x)=>a+x[1],0)} قطعة شغالة تنشال من المخزن\n• ${(dp.bad||[]).length} قطعة سكراب تنشال من الذمة`, `Undo the dismantle of ${deviceLabel(r)}?`))) return;
   const ref = 'defundo:'+r.id;
   rows.forEach(([row,n])=>addMove(row.id, -n, 'teardown_undo', ref));
   let inv = state.inventory.find(i=>i.id===(s.locInv||r.defInvId));
@@ -10005,6 +10056,7 @@ function toggleSwapFields(){
   const swap = !!st && st.value===SERVICE_TYPES[1];
   const box = document.getElementById('swapFields'); if(box) box.style.display = swap ? 'block' : 'none';
   const rep = document.getElementById('repairOnlyBox'); if(rep) rep.style.display = swap ? 'none' : 'block';
+  badPartUI();
   setSwapResolution((document.getElementById('f_swapResolution')||{}).value||'device');
 }
 function setSwapResolution(v){
@@ -10090,6 +10142,29 @@ function faultList(){
     return serviceLists.faults;
   }
   return DEFAULT_FAULTS;
+}
+// v2026.12.16 — the broken part of a job (repair or SWAP): chosen once on the job, used by the teardown
+const BAD_NONE = '__none';
+function badPartTypes(){ return partTypeList().filter(t=>t && t!==SW_TYPE && !/جهاز كامل/.test(t)); }
+function badPartLabel(r){ const b = r && r.badPart; if(!b || !b.type) return ''; if(b.type===BAD_NONE) return TT('ماكو قطعة عاطلة (سوفتوير)','No broken part (software)'); return b.name || biName(b.type); }
+function badPartFromText(v){
+  const t = String(v||'').trim(); if(!t) return null;
+  if(/ماكو قطعة|سوفتوير|no broken part|software/i.test(t)) return {type:BAD_NONE, name:''};
+  const ar = t.split(' · ')[0].trim();
+  const hit = badPartTypes().find(x=>x===ar || biName(x)===t || (enName(x)||'').toLowerCase()===t.toLowerCase());
+  return hit ? {type:hit, name:biName(hit)} : {type:'أخرى', name:t};
+}
+function badPartFieldHtml(editing){
+  const b = (editing && editing.badPart) || {}; const types = badPartTypes(); const E = rdEsc;
+  const other = b.type && b.type!==BAD_NONE && !types.includes(b.type);
+  const txt = b.type && b.type!==BAD_NONE && b.name && b.name!==biName(b.type) ? b.name : '';
+  return `<div class="form-row" id="badPartRow"><label>🔩 ${TT('القطعة العاطلة','Broken part')} <span id="badPartReq" style="color:#dc2626"></span> <span style="font-weight:400;color:var(--muted);font-size:11.5px;">— ${TT('بالسواب: هاي تطلع سكراب بذمة الفرع وقت التفكيك والباقي يرجع للمخزن','in a SWAP: scrapped (owed by the branch) at teardown, the rest goes back to stock')}</span></label>
+    <div class="form-2col" style="gap:8px;"><select id="f_badPart" onchange="badPartUI()"><option value="">— ${TT('اختار القطعة العاطلة','Choose the broken part')} —</option>${types.map(t=>`<option value="${E(t)}" ${b.type===t?'selected':''}>${E(biName(t))}</option>`).join('')}${other?`<option value="${E(b.type)}" selected>${E(b.type)}</option>`:''}<option value="${BAD_NONE}" ${b.type===BAD_NONE?'selected':''}>${TT('ماكو قطعة عاطلة (سوفتوير)','No broken part (software)')}</option></select>
+    <input id="f_badPartTxt" value="${E(txt)}" placeholder="${TT('تفاصيل القطعة (اختياري) — مثل: آيسي الشحن','Part detail (optional) — e.g. charging IC')}"></div></div>`;
+}
+function badPartUI(){
+  const sw = (document.getElementById('f_serviceType')||{}).value===SERVICE_TYPES[1];
+  const req = document.getElementById('badPartReq'); if(req) req.textContent = sw ? '*' : '';
 }
 function partTypeList(){ return (serviceLists && Array.isArray(serviceLists.partTypes) && serviceLists.partTypes.length) ? serviceLists.partTypes : DEFAULT_PART_TYPES; }
 function inferPartType(name){
