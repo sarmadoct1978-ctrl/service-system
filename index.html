@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16e', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16g', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16e', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16g', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -2984,13 +2984,19 @@ function renderTransfers(){
 
   // what is on its way to this account: it is added to its stock only when the account confirms receipt
   const myLoc = authRole==='branch' ? myBranchId : authRole==='warehouse' ? MAIN_WH_ID : null;
-  const onWay = state.transfers.filter(t=>t.status==='in_transit' && (authRole==='admin' || t.toBranchId===myLoc))
+  const onWayAll = state.transfers.filter(t=>t.status==='in_transit' && (authRole==='admin' || t.toBranchId===myLoc))
     .sort((a,b)=>new Date(a.sentAt||a.requestedAt)-new Date(b.sentAt||b.requestedAt));
+  // v2026.12.16g — filter by sender / receiver
+  const onWay = onWayAll.filter(t=>(!owFrom || t.fromBranchId===owFrom) && (!owTo || t.toBranchId===owTo));
+  const owLocs = [MAIN_WH_ID, ...state.branches.map(b=>b.id).filter(id=>id!==MAIN_WH_ID)];
+  const owCnt = (k, id)=>onWayAll.filter(t=>t[k]===id).length;
+  const owSelHtml = (k, cur, label)=>`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;">${label}<select style="width:auto;min-width:150px;padding:6px 8px;" onchange="${k==='fromBranchId'?'owFrom':'owTo'}=this.value;owSel.clear();render()"><option value="">${TT('الكل','All')} (${onWayAll.length})</option>${owLocs.filter(id=>owCnt(k,id)).map(id=>`<option value="${E(id)}" ${cur===id?'selected':''}>${E(locName(id))} (${owCnt(k,id)})</option>`).join('')}</select></label>`;
   const viaMain = myBranchId ? state.transfers.filter(t=>t.kind==='return' && t.forwardTo===myBranchId && ['pending','in_transit'].includes(t.status)) : [];
   const E = rdEsc;
-  const onWayPanel = (onWay.length || viaMain.length) ? `<div class="panel" style="border:2px solid #6366f1;">
+  const onWayPanel = (onWayAll.length || viaMain.length) ? `<div class="panel" style="border:2px solid #6366f1;">
       <div class="panel-head"><h3>🚚 ${authRole==='admin'?TT('قطع بالطريق (ما انستلمت بعد)','Parts in transit (not received yet)'):TT('بالطريق إليك','On the way to you')} <span class="status-badge badge-branch">${onWay.length+viaMain.length}</span></h3></div>
       <p style="font-size:12.5px;color:var(--muted);margin:-8px 0 10px;">${authRole==='admin'?TT('القطعة تنحسب على المستلم بس لما هو يأكد الاستلام. لحد ذاك تبقى بالطريق والنقص على المرسل.','A part counts for the receiver only once they confirm. Until then it stays in transit and the shortage stays with the sender.'):TT('القطعة ما تنضاف لمخزنك إلا لما تأكد إنها وصلتك فعلاً. إذا ما وصلت، اضغط «ما وصلت» وترجع للمرسل.','A part is added to your stock only when you confirm it really arrived. If it did not, press «Not received» and it goes back to the sender.')}</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:-2px 0 10px;padding:8px 10px;background:var(--bg,#f8fafc);border:1px solid var(--line);border-radius:10px;">🔎 ${owSelHtml('fromBranchId', owFrom, TT('من:','From:'))}${authRole==='admin'?`<button type="button" class="btn btn-sm" title="${TT('اعكس','Swap')}" onclick="const a=owFrom;owFrom=owTo;owTo=a;owSel.clear();render()">⇄</button>${owSelHtml('toBranchId', owTo, TT('إلى:','To:'))}`:''}${owFrom||owTo?`<button type="button" class="btn btn-sm" onclick="owFrom='';owTo='';owSel.clear();render()">✕ ${TT('مسح الفلتر','Clear filter')}</button><span style="font-size:12.5px;color:var(--muted)">${TT('يطلع','Showing')} ${onWay.length} ${TT('من','of')} ${onWayAll.length}</span>`:''}</div>
       ${onWay.some(canReceiveTransfer)?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px 0 10px;"><button class="btn btn-sm" onclick="owToggleAll(true)">☑ ${TT('تحديد الكل','Select all')}</button><button class="btn btn-sm" onclick="owToggleAll(false)">${TT('إلغاء التحديد','Clear')}</button><button id="owBulkBtn" class="btn btn-sm btn-primary" onclick="confirmReceiptSelected()" ${[...owSel].some(id=>onWay.some(t=>t.id===id))?'':'disabled'}>${icon('check')} ${TT('تأكيد استلام المحدد','Confirm selected')} (<span>${onWay.filter(t=>owSel.has(t.id)).length}</span>)</button></div>`:''}
       <table><thead><tr><th style="width:30px;">${onWay.some(canReceiveTransfer)?`<input type="checkbox" onchange="owToggleAll(this.checked)" title="${TT('تحديد الكل','Select all')}">`:''}</th><th>${T('colPartName')}</th><th>${T('colUsedQty')}</th><th>${T('fromBranchCol')}</th>${authRole==='admin'?`<th>${T('toBranchCol')}</th>`:''}<th>${TT('انبعثت','Sent')}</th><th></th></tr></thead><tbody>
       ${onWay.map(t=>`<tr>
@@ -5838,6 +5844,7 @@ document.addEventListener('click', e=>{
 }, true);
 function queueSave(key){
   if(viewOnly){ viewBlocked(); return Promise.resolve(); }
+  if(typeof trBulk!=='undefined' && trBulk){ bulkKeys.add(key); return Promise.resolve(); }   // v2026.12.16f — a bulk action saves once at the end
   try{ stampKey(key); }catch(e){ console.error('stamp', key, e); }
   sync.dirty.add(key);
   cacheLocal(key, true);
@@ -6971,6 +6978,7 @@ function v19Migrate(){
 
 /* ---------- stock movements ---------- */
 function recomputeQty(){
+  if(typeof trBulk!=='undefined' && trBulk) return;   // v2026.12.16f — recomputed once at the end of a bulk action
   const sums = {};
   for(const m of (state.stockMoves||[])) sums[m.invId] = (sums[m.invId]||0) + (Number(m.d)||0);
   for(const p of (state.inventory||[])){
@@ -8623,7 +8631,7 @@ let disGen = {};   // generic part rows (by part type) for a model that has no c
 function disGenericCats(q){
   const slug = v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]+/g,'');
   disGen = {};
-  return partTypeList().filter(t=>t && t!==SW_TYPE).map((t,i)=>{
+  return partTypeList().filter(t=>t && t!==SW_TYPE && !/جهاز كامل|^أخرى$/.test(t)).map((t,i)=>{   // v2026.12.16f — no «whole device» / «other» rows from a teardown
     const en = enName(t)||''; const code = ['TD', slug(q.brand)||'GEN', slug(q.model)||'X', slug(en).slice(0,18)||('T'+(i+1))].join('-');
     const c = {code: code.length>40 ? code.slice(0,40) : code, nameAr:t, nameEn:en, partType:t, brand:q.brand, model:q.model, generic:true};
     disGen[normCode(c.code)] = c; return c;
@@ -9609,19 +9617,31 @@ function approveTransfer(id){
   render();
 }
 // v2026.12.16d — tick parts on the way and confirm them together
-let trBulk = false; const owSel = new Set();
+var trBulk = false, bulkKeys = new Set(), owFrom = '', owTo = ''; const owSel = new Set();
 function owToggle(id, on){ if(on) owSel.add(id); else owSel.delete(id); owSelUI(); }
 function owToggleAll(on){ document.querySelectorAll('.ow-chk').forEach(c=>{ c.checked = on; if(on) owSel.add(c.dataset.id); else owSel.delete(c.dataset.id); }); owSelUI(); }
 function owSelUI(){ const n = [...owSel].filter(id=>{ const t = state.transfers.find(x=>x.id===id); return t && t.status==='in_transit' && canReceiveTransfer(t); }).length;
   const b = document.getElementById('owBulkBtn'); if(b){ b.disabled = !n; b.querySelector('span').textContent = n; } }
 function confirmReceiptSelected(){
+  if(trBulk) return;
   const list = [...owSel].map(id=>state.transfers.find(x=>x.id===id)).filter(t=>t && t.status==='in_transit' && canReceiveTransfer(t));
   if(!list.length){ alert(TT('أشّر على القطع اللي وصلتك أول.','Tick the parts that arrived first.')); return; }
   const qty = list.reduce((a,t)=>a+(Number(t.qty)||0),0);
   if(!confirm(TT(`تأكيد استلام ${list.length} سطر (${qty} قطعة)؟ تنضاف لمخزنك هسه.`, `Confirm receipt of ${list.length} lines (${qty} pcs)? They are added to your stock now.`))) return;
-  trBulk = true;
-  try { list.forEach(t=>confirmReceiptTransfer(t.id)); } finally { trBulk = false; }
-  owSel.clear(); render();
+  // v2026.12.16f — in small steps with a progress count, saving and recounting the stock once at the end (725 lines froze the page)
+  trBulk = true; bulkKeys.clear();
+  const btn = document.getElementById('owBulkBtn'); let i = 0;
+  const finish = ()=>{ trBulk = false; recomputeQty(); [...bulkKeys].forEach(k=>queueSave(k)); bulkKeys.clear(); owSel.clear(); render(); alert(TT(`انستلمت ${i} سطر ✅`, `${i} lines received ✅`)); };
+  const step = ()=>{
+    try {
+      const end = Math.min(i+40, list.length);
+      for(; i<end; i++) confirmReceiptTransfer(list[i].id);
+      if(btn) btn.innerHTML = `⏳ ${TT('جاري الاستلام','Receiving')} ${i} / ${list.length}`;
+    } catch(e){ console.error(e); finish(); return; }
+    if(i<list.length) setTimeout(step, 0); else finish();
+  };
+  if(btn) btn.disabled = true;
+  setTimeout(step, 0);
 }
 function confirmReceiptTransfer(id){
   const t = state.transfers.find(x=>x.id===id);
