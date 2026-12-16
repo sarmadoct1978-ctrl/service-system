@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16b', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16b', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -6652,6 +6652,7 @@ function toggleMdBrand(b, on){
   ensureServiceLists();
   const cur = new Set(mdBrands()); if(on) cur.add(b); else cur.delete(b);
   serviceLists.mdBrands = [...cur]; queueSave('serviceLists');
+  if(on && wcAutoRecheck()) saveRepairs();
   logAudit('md_brands', authRole, currentActorName(), `${TT('براندات ميدان','Al-Maidan brands')}: ${serviceLists.mdBrands.join('، ')}`);
   render();
 }
@@ -6661,6 +6662,19 @@ function mdBrandsPanelHtml(){
   return `<div class="panel"><div class="panel-head"><h3>🏷 ${TT('براندات ميدان (تروح لچيك الضمان)','Al-Maidan brands (sent to the warranty check)')}</h3></div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;">${all.map(b=>`<label style="display:flex;gap:6px;align-items:center;font-size:13.5px;"><input type="checkbox" ${isMdBrand(b)?'checked':''} onchange="toggleMdBrand('${attrSafe(b)}', this.checked)"> ${attrSafe(b)}</label>`).join('')}</div>
     <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">${TT('أجهزة هاي البراندات تروح لچيك الضمان (آمنة) وقت الاستلام. باقي البراندات تنحسب «خارجي» وخارج الضمان تلقائياً.','Devices of these brands go to the warranty check at reception. Other brands are treated as external, out of warranty.')}</p></div>`;
+}
+// v2026.12.16b — a job saved while its brand was not an Al-Maidan brand was set «external» automatically;
+// once the brand is added, open jobs of it go back in warranty and wait for the warranty check
+function wcAutoRecheck(){
+  let n = 0;
+  for(const r of (state.repairs||[])){
+    if(!wcInScope(r) || isClosedStatus(r.status) || !r.wc || !r.wc.auto || r.wc.st!=='out' || !isMdBrand(r.deviceBrand)) continue;
+    r.warrantyStatus = WARRANTY_STATUSES[0];
+    r.wc = {st:'pending', at:new Date().toISOString(), by:TT('تلقائي (البراند صار من براندات ميدان)','auto (brand added)')};
+    r.updatedAt = new Date().toISOString(); n++;
+  }
+  if(n) logAudit('wcheck_request', authRole||'system', currentActorName(), TT(`رجعت ${n} جوبات لچيك الضمان لأن براندها صار من براندات ميدان`, `${n} jobs back to the warranty check (brand added)`));
+  return n;
 }
 function wcState(r){ return r && r.wc ? r.wc.st : ''; }            // '' | pending | in | out | cancel
 function wcPendingList(){ return (state.repairs||[]).filter(r=>wcState(r)==='pending' && r.status!==CANCELLED_STATUS); }
@@ -6812,6 +6826,7 @@ async function loadAll(){
     if(orphans.length){ state.invoices = state.invoices.filter(i=>!orphans.includes(i)); needsInvoiceSave = true; } }
   const mL = listsMigrate();
   if(mL.inventory) needsInventorySave = true;
+  try { if(wcAutoRecheck()) needsRepairSave = true; } catch(e){ console.warn('wcAutoRecheck', e); }
   if(mL.catalog) saveDeviceCatalog();
 
   await restoreSession();
@@ -8257,7 +8272,7 @@ async function saveRepair(id){
   if(wcInScope(r) && !isMdBrand(r.deviceBrand) && (!r.wc || r.wc.st==='cancel' || (r.wc.st==='pending'))){
     r.wc = {st:'out', auto:true, at:new Date().toISOString(), okAt:new Date().toISOString(), okBy:TT('تلقائي','auto'), note:TT('براند خارجي','external brand')};
     r.warrantyStatus = WARRANTY_STATUSES[1];
-  } else if(wcNeeded(r) && r.wc && r.wc.auto){ delete r.wc; }
+  } else if(isMdBrand(r.deviceBrand) && r.wc && r.wc.auto){ delete r.wc; if(r.warrantyStatus===WARRANTY_STATUSES[1] && !isClosedStatus(r.status)) r.warrantyStatus = WARRANTY_STATUSES[0]; }
   // marked out of warranty while still waiting: the request is withdrawn (it comes back if the job goes back in warranty)
   if(wcInScope(r) && isMdBrand(r.deviceBrand) && r.warrantyStatus===WARRANTY_STATUSES[1] && r.wc && r.wc.st==='pending'){
     delete r.wc;
