@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16c', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16b', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16c', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -7267,17 +7267,43 @@ function centreDisplayName(branchId){
   const c = m && CENTRE_CITY[m[1]];
   return c ? TT(`مركز صيانة الميدان – ${c[0]}`, `Al-Maidan Service Centre – ${c[1]}`) : n;
 }
+// v2026.12.16c — the customer / shop owner tells the devices apart by IMEI and fault, not by the job number
+function noticeFixText(r){
+  const parts = [...new Set((r.partsUsed||[]).filter(p=>p.rm!=='pending' && p.dq!=='pending').map(p=>String(p.name||'').trim()).filter(Boolean))];
+  return parts.length ? parts.join('، ') : (r.repairType==='software' || (r.softwareOps||[]).length ? TT('سوفتوير','Software') : '');
+}
+function noticeImeiLines(r, done){
+  const L = [];
+  if(isSwapRepair(r) && done){
+    if(r.swapResolution==='refund'){
+      L.push(`🔢 IMEI: ${r.imei||'-'}`);
+      L.push(TT(`💵 تعويض مالي${Number(r.refundAmount)>0?`: ${money(r.refundAmount)} د.ع`:''}`, `💵 Cash compensation${Number(r.refundAmount)>0?`: ${money(r.refundAmount)} IQD`:''}`));
+    } else {
+      L.push(TT(`🔢 IMEI القديم: ${r.imei||'-'}`, `🔢 Old IMEI: ${r.imei||'-'}`));
+      if(r.newImei) L.push(TT(`🆕 IMEI الجديد: ${r.newImei}`, `🆕 New IMEI: ${r.newImei}`));
+      L.push(TT('🔁 تم استبدال جهازك بجهاز جديد', '🔁 Your device was replaced with a new one'));
+    }
+  } else {
+    L.push(`🔢 IMEI: ${r.imei||'-'}`);
+    if(!isSwapRepair(r) && r.newImei && r.newImei!==r.imei) L.push(TT(`🆕 IMEI الجديد (بعد تبديل البورد): ${r.newImei}`, `🆕 New IMEI (board replaced): ${r.newImei}`));
+  }
+  return L;
+}
 function readyNoticeText(r){
   const due = (isOutWarranty(r) && (Number(r.estCost)||0)>0 && !r.paid) ? TT(`\n💰 المبلغ المطلوب: ${money(r.estCost)} د.ع`, `\n💰 Amount due: ${money(r.estCost)} IQD`) : '';
-  return TT(`مرحباً ${r.customerName||''} 👋\nنود إبلاغك بأن جهازك ${deviceLabel(r)} أصبح جاهزاً للاستلام ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 رقم الجوب: ${r.jobNo||'-'}${due}\n\nنرجو مراجعة المركز لاستلام جهازك، ويرجى إحضار وصل الاستلام.\nشكراً لاختيارك الميدان 🌷`,
-            `Hello ${r.customerName||''} 👋\nYour ${deviceLabel(r)} is ready for pickup ✅\n\n📍 ${centreDisplayName(r.branchId)}\n🔖 Job no.: ${r.jobNo||'-'}${due}\n\nPlease visit the centre to collect your device and bring your receipt.\nThank you for choosing Al-Maidan 🌷`);
+  const fix = isSwapRepair(r) ? '' : noticeFixText(r);
+  const lines = [TT(`📱 الجهاز: ${deviceLabel(r)}`, `📱 Device: ${deviceLabel(r)}`), ...noticeImeiLines(r, true)];
+  if(r.issue) lines.push(TT(`🛠 العطل: ${r.issue}`, `🛠 Fault: ${r.issue}`));
+  if(fix) lines.push(TT(`🔧 الإصلاح: ${fix}`, `🔧 Repair: ${fix}`));
+  return TT(`مرحباً ${r.customerName||''} 👋\nنود إبلاغك بأن جهازك أصبح جاهزاً للاستلام ✅\n\n${lines.join('\n')}${due}\n\n📍 ${centreDisplayName(r.branchId)}\n\nنرجو مراجعة المركز لاستلام جهازك، ويرجى إحضار وصل الاستلام.\nشكراً لاختيارك الميدان 🌷`,
+            `Hello ${r.customerName||''} 👋\nYour device is ready for pickup ✅\n\n${lines.join('\n')}${due}\n\n📍 ${centreDisplayName(r.branchId)}\n\nPlease visit the centre to collect your device and bring your receipt.\nThank you for choosing Al-Maidan 🌷`);
 }
 function quoteNoticeText(r){
   // v2026.12.14e — the customer gets the final total only (no labour / parts split)
   const parts = [...new Set((r.partsUsed||[]).filter(p=>p.rm!=='pending' && p.dq!=='pending').map(p=>String(p.name||'').trim()).filter(Boolean))];
   const fix = parts.length ? parts.join('، ') : (r.repairType==='software' || (r.softwareOps||[]).length ? TT('سوفتوير','Software') : '');
-  return TT(`مرحباً ${r.customerName||''} 👋\nمعك ${centreDisplayName(r.branchId)} بخصوص جهازك.\n\n📱 الجهاز: ${deviceLabel(r)}\n🔖 رقم الجوب: ${r.jobNo||'-'}${r.issue?`\n🛠 العطل: ${r.issue}`:''}${fix?`\n🔧 الإصلاح: ${fix}`:''}\n\n💰 الكلفة الكلية: ${money(r.estCost)} د.ع\n\nالجهاز خارج الضمان، ونحتاج موافقتك حتى نبدأ بالتصليح.\n✅ للموافقة ردّ بكلمة: موافق\n❌ للرفض ردّ بكلمة: رفض\n\nشكراً لاختيارك الميدان 🌷`,
-            `Hello ${r.customerName||''} 👋\nThis is ${centreDisplayName(r.branchId)} about your device.\n\n📱 Device: ${deviceLabel(r)}\n🔖 Job no.: ${r.jobNo||'-'}${r.issue?`\n🛠 Fault: ${r.issue}`:''}${fix?`\n🔧 Repair: ${fix}`:''}\n\n💰 Total cost: ${money(r.estCost)} IQD\n\nThe device is out of warranty; we need your approval to start the repair.\n✅ To approve, reply: Approve\n❌ To refuse, reply: Refuse\n\nThank you for choosing Al-Maidan 🌷`);
+  return TT(`مرحباً ${r.customerName||''} 👋\nمعك ${centreDisplayName(r.branchId)} بخصوص جهازك.\n\n📱 الجهاز: ${deviceLabel(r)}\n🔢 IMEI: ${r.imei||'-'}${r.issue?`\n🛠 العطل: ${r.issue}`:''}${fix?`\n🔧 الإصلاح: ${fix}`:''}\n\n💰 الكلفة الكلية: ${money(r.estCost)} د.ع\n\nالجهاز خارج الضمان، ونحتاج موافقتك حتى نبدأ بالتصليح.\n✅ للموافقة ردّ بكلمة: موافق\n❌ للرفض ردّ بكلمة: رفض\n\nشكراً لاختيارك الميدان 🌷`,
+            `Hello ${r.customerName||''} 👋\nThis is ${centreDisplayName(r.branchId)} about your device.\n\n📱 Device: ${deviceLabel(r)}\n🔢 IMEI: ${r.imei||'-'}${r.issue?`\n🛠 Fault: ${r.issue}`:''}${fix?`\n🔧 Repair: ${fix}`:''}\n\n💰 Total cost: ${money(r.estCost)} IQD\n\nThe device is out of warranty; we need your approval to start the repair.\n✅ To approve, reply: Approve\n❌ To refuse, reply: Refuse\n\nThank you for choosing Al-Maidan 🌷`);
 }
 function askReadyNotice(id){
   const r = state.repairs.find(x=>x.id===id); if(!r) return;
@@ -7287,7 +7313,8 @@ function askReadyNotice(id){
     <pre style="white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.8;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px;margin:0;">${rdEsc(readyNoticeText(r))}</pre>
     <div class="modal-actions"><button class="btn btn-primary" style="background:#16a34a;border-color:#16a34a;" onclick="closeModal();notifyCustomer('${r.id}','ready')">📲 ${TT('إرسال واتساب','Send on WhatsApp')}</button><button class="btn" onclick="closeModal()">${TT('بعدين','Later')}</button></div>`);
 }
-function waLink(phone, text){ return `https://wa.me/${toIntlPhone(phone)}?text=${encodeURIComponent(text)}`; }
+// v2026.12.16c — api.whatsapp.com keeps the emojis on WhatsApp Desktop (wa.me turned them into ◆)
+function waLink(phone, text){ return `https://api.whatsapp.com/send?phone=${toIntlPhone(phone)}&text=${encodeURIComponent(text)}`; }
 function notifyCustomer(id, kind){
   const r = state.repairs.find(x=>x.id===id);
   if(!r) return;
