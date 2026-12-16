@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16c', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16e', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16c', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16e', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -2991,14 +2991,16 @@ function renderTransfers(){
   const onWayPanel = (onWay.length || viaMain.length) ? `<div class="panel" style="border:2px solid #6366f1;">
       <div class="panel-head"><h3>🚚 ${authRole==='admin'?TT('قطع بالطريق (ما انستلمت بعد)','Parts in transit (not received yet)'):TT('بالطريق إليك','On the way to you')} <span class="status-badge badge-branch">${onWay.length+viaMain.length}</span></h3></div>
       <p style="font-size:12.5px;color:var(--muted);margin:-8px 0 10px;">${authRole==='admin'?TT('القطعة تنحسب على المستلم بس لما هو يأكد الاستلام. لحد ذاك تبقى بالطريق والنقص على المرسل.','A part counts for the receiver only once they confirm. Until then it stays in transit and the shortage stays with the sender.'):TT('القطعة ما تنضاف لمخزنك إلا لما تأكد إنها وصلتك فعلاً. إذا ما وصلت، اضغط «ما وصلت» وترجع للمرسل.','A part is added to your stock only when you confirm it really arrived. If it did not, press «Not received» and it goes back to the sender.')}</p>
-      <table><thead><tr><th>${T('colPartName')}</th><th>${T('colUsedQty')}</th><th>${T('fromBranchCol')}</th>${authRole==='admin'?`<th>${T('toBranchCol')}</th>`:''}<th>${TT('انبعثت','Sent')}</th><th></th></tr></thead><tbody>
+      ${onWay.some(canReceiveTransfer)?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px 0 10px;"><button class="btn btn-sm" onclick="owToggleAll(true)">☑ ${TT('تحديد الكل','Select all')}</button><button class="btn btn-sm" onclick="owToggleAll(false)">${TT('إلغاء التحديد','Clear')}</button><button id="owBulkBtn" class="btn btn-sm btn-primary" onclick="confirmReceiptSelected()" ${[...owSel].some(id=>onWay.some(t=>t.id===id))?'':'disabled'}>${icon('check')} ${TT('تأكيد استلام المحدد','Confirm selected')} (<span>${onWay.filter(t=>owSel.has(t.id)).length}</span>)</button></div>`:''}
+      <table><thead><tr><th style="width:30px;">${onWay.some(canReceiveTransfer)?`<input type="checkbox" onchange="owToggleAll(this.checked)" title="${TT('تحديد الكل','Select all')}">`:''}</th><th>${T('colPartName')}</th><th>${T('colUsedQty')}</th><th>${T('fromBranchCol')}</th>${authRole==='admin'?`<th>${T('toBranchCol')}</th>`:''}<th>${TT('انبعثت','Sent')}</th><th></th></tr></thead><tbody>
       ${onWay.map(t=>`<tr>
+        <td>${canReceiveTransfer(t)?`<input type="checkbox" class="ow-chk" data-id="${E(t.id)}" ${owSel.has(t.id)?'checked':''} onchange="owToggle(this.dataset.id,this.checked)">`:''}</td>
         <td>${E(t.name)} <span class="mono" style="color:var(--muted);">(${E(t.code)})</span>${t.jobNo?`<div style="font-size:11px;color:var(--muted);">${T('jobCardNo')}: ${E(t.jobNo)}</div>`:''}</td>
         <td class="mono">${t.qty}</td><td>${E(locName(t.fromBranchId))}</td>${authRole==='admin'?`<td>${E(locName(t.toBranchId))}</td>`:''}
         <td style="font-size:12px;">${fmtDate(t.sentAt||t.requestedAt)}${t.sentBy?`<div style="color:var(--muted)">${E(t.sentBy)}</div>`:''}<div style="color:${daysSince(t.sentAt||t.requestedAt)>3?'#dc2626':'var(--muted)'}">${daysSince(t.sentAt||t.requestedAt)} ${T('daysLabel')}</div></td>
         <td style="white-space:nowrap;">${canReceiveTransfer(t)?`<button class="btn btn-sm btn-primary" onclick="confirmReceiptTransfer('${t.id}')">${icon('check')} ${T('confirmReceiptBtn')}</button> <button class="btn btn-sm btn-danger" onclick="refuseTransferReceipt('${t.id}')">✕ ${TT('ما وصلت','Not received')}</button>`:''}</td></tr>`).join('')}
       ${viaMain.map(t=>`<tr style="opacity:.85">
-        <td>${E(t.name)} <span class="mono" style="color:var(--muted);">(${E(t.code)})</span><div style="font-size:11.5px;color:#b45309;">↩️ ${TT(`من ${locName(t.fromBranchId)} عن طريق المخزن الرئيسي — يوصلك لما المخزن يبعثه`, `From ${locName(t.fromBranchId)} via the main warehouse — it reaches you once the warehouse sends it`)}</div></td>
+        <td></td><td>${E(t.name)} <span class="mono" style="color:var(--muted);">(${E(t.code)})</span><div style="font-size:11.5px;color:#b45309;">↩️ ${TT(`من ${locName(t.fromBranchId)} عن طريق المخزن الرئيسي — يوصلك لما المخزن يبعثه`, `From ${locName(t.fromBranchId)} via the main warehouse — it reaches you once the warehouse sends it`)}</div></td>
         <td class="mono">${t.qty}</td><td>${E(locName(t.fromBranchId))}</td>${authRole==='admin'?`<td>${E(locName(t.toBranchId))}</td>`:''}
         <td style="font-size:12px;">${fmtDate(t.requestedAt)}</td><td>${transferStatusBadge(t)}</td></tr>`).join('')}
       </tbody></table></div>` : '';
@@ -6827,6 +6829,7 @@ async function loadAll(){
   const mL = listsMigrate();
   if(mL.inventory) needsInventorySave = true;
   try { if(wcAutoRecheck()) needsRepairSave = true; } catch(e){ console.warn('wcAutoRecheck', e); }
+  state.repairs.forEach(r=>{ if(r.newDevUnlisted){ r.newDevUnlisted = false; r.swapMarket = true; needsRepairSave = true; } });   // v2026.12.16e
   if(mL.catalog) saveDeviceCatalog();
 
   await restoreSession();
@@ -7696,8 +7699,8 @@ function openRepairModal(id){
         <div class="form-row"><label>${T('oldImeiLabel')}</label><input value="${editing?(editing.imei||''):''}" class="mono" disabled placeholder="${T('oldImeiHint')}"></div>
         <div class="form-row swap-dev-only"><label>${T('newImeiLabel')}</label><input id="f_newImei" class="mono" value="${editing?(editing.newImei||''):''}" placeholder="${TT('15 رقم — إجباري قبل تسليم الجهاز للزبون','15 digits — required before handing over')}" maxlength="17" inputmode="numeric"></div>
       </div>
-      <div class="swap-dev-only"><label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:-4px 0 12px;padding:8px 10px;background:#f1f0ff;border-radius:10px;cursor:pointer;"><input type="checkbox" id="f_swapMarket" style="width:auto" ${editing&&editing.swapMarket?'checked':''}> 🛒 ${TT('الجهاز البديل مشترى من السوق (مو من الأجهزة اللي بعثها المخزن)','The replacement device was bought from the market (not one sent by the warehouse)')}</label></div>
-      <div class="form-row swap-dev-only"><label>${TT('الجهاز البديل من المخزن','Replacement device from stock')}</label><select id="f_swapInv">${swapInvOptionsHtml(modalBranchId, editing?editing.swapInvId:'')}</select>
+      <div style="display:none"><label><input type="checkbox" id="f_swapMarket" checked> 🛒 ${TT('الجهاز البديل مشترى من السوق (مو من الأجهزة اللي بعثها المخزن)','The replacement device was bought from the market (not one sent by the warehouse)')}</label></div>
+      <div class="form-row" style="display:none"><label>${TT('الجهاز البديل من المخزن','Replacement device from stock')}</label><select id="f_swapInv">${swapInvOptionsHtml(modalBranchId, editing?editing.swapInvId:'')}</select>
         <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${TT('ينصرف من المخزن لما تسجل الـ IMEI الجديد، والجهاز القديم ينضاف تلقائياً لمخزون الأجهزة العاطلة.','Taken from stock once the new IMEI is recorded; the old device is added automatically to the defective stock.')}</div></div>
       <div class="form-2col">
         <div class="form-row swap-dev-only"><label>${T('newDeviceModelLabel')}</label><input id="f_newDeviceModel" value="${editing?(editing.newDeviceModel||''):''}" placeholder="${T('newDeviceModelPh')}"></div>
@@ -8987,7 +8990,7 @@ function linkSwapNewDevice(r, prevImei){
   const d = ndByImei(r.newImei);
   if(d && d.jobId===r.id){ r.newDevUnlisted = false; if(changed) saveNewDevices(); return null; }
   // bought from the market: recorded here and tied to the SWAP straight away, no warning
-  if(!d && r.swapMarket){
+  if(!d){   // v2026.12.16e — every replacement device is bought from the market
     const at = new Date().toISOString(), by = currentActorName();
     const nm = String(r.newDeviceModel||'').trim();
     state.newDevices = state.newDevices || [];
@@ -9002,8 +9005,7 @@ function linkSwapNewDevice(r, prevImei){
     r.newDevUnlisted = false; saveNewDevices(); return null;
   }
   if(changed) saveNewDevices();
-  r.newDevUnlisted = String(r.createdAt||'')>=DEF_START;
-  if(!r.newDevUnlisted) return null;
+  r.newDevUnlisted = false; return null;   // v2026.12.16e — no warehouse stock of new devices: nothing to flag
   return d ? TT(`الجهاز ${r.newImei} مسجل ${d.branchId!==r.branchId?'بفرع ثاني ('+branchName(d.branchId)+')':'بحالة «'+TT(ND_ST[d.st][0],ND_ST[d.st][1])+'»'}. انحفظ السواب، بس ينعلّم للمدير بالمطابقة.`, `Device ${r.newImei} is recorded ${d.branchId!==r.branchId?'at another branch':'as '+ND_ST[d.st][1]}. The SWAP was saved and flagged for the admin.`)
            : TT(`الجهاز الجديد ${r.newImei} مو من الأجهزة البديلة المسجلة بذمة الفرع. انحفظ السواب، بس ينعلّم للمدير بالمطابقة.`, `New device ${r.newImei} is not one of the replacement devices owed by this branch. The SWAP was saved and flagged for the admin.`);
 }
@@ -9084,10 +9086,10 @@ function renderDefects(){
     <div class="table-wrap"><table><thead><tr><th><input type="checkbox" onchange="defToggleAll(this.checked)"></th><th>${TT('النوع','Type')}</th><th>${TT('القطعة / الجهاز','Part / device')}</th><th>${T('colCode')} / IMEI</th><th>${TT('الجوب','Job')}</th><th>${T('branchLabel')}</th><th>${TT('من','Since')}</th><th>${TT('الحالة','Status')}</th></tr></thead><tbody>
     ${shown.length?shown.map(x=>{ const d = defDays(x); return `<tr><td><input type="checkbox" class="def-chk" data-k="${E(x.key)}" ${defSel.has(x.key)?'checked':''} onchange="defToggle(this.dataset.k,this.checked)"></td><td>${x.kind==='dev'?'📱 '+TT('جهاز','Device'):'🔩 '+TT('قطعة','Part')}</td><td>${E(x.name)}</td><td class="mono">${E(x.code)}</td><td class="mono"><a href="#" onclick="event.preventDefault();openRepairModal('${x.r.id}')">${E(x.r.jobNo||'')}</a></td><td>${E(branchName(x.r.branchId))}</td><td>${fmtDate(x.since)}${x.st==='held'?` <span style="color:${d>7?'#dc2626':'var(--muted)'};font-size:11px">(${d} ${TT('يوم','d')})</span>`:''}</td><td>${defStBadge(x.st)}${x.s.batch?`<div class="mono" style="font-size:10.5px;color:var(--muted)">${E(x.s.batch)}</div>`:''}${x.kind==='dev'&&x.st==='dis'&&!x.r.disParts&&(authRole==='admin'||authRole==='warehouse')?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#ea580c;color:#c2410c;" onclick="disQueue=[];openDismantleForm('${x.r.id}', true)">🔩 ${TT('سجّل قطع التفكيك','Record dismantled parts')}</button></div>`:''}${x.kind==='dev'&&x.r.disParts?`<div style="font-size:11px;color:var(--muted);margin-top:3px;">${TT('للمخزن','To stock')}: ${(x.r.disParts.ok||[]).length} · ${TT('عاطلة','Broken')}: ${(x.r.disParts.bad||[]).length}</div>`:''}${['sent','recv'].includes(x.st)&&authRole==='admin'?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#64748b;color:#334155;" onclick="defBackToBranch('${E(x.key)}')">↩️ ${TT('إرجاع لذمة الفرع','Back to branch')}</button></div>`:''}${x.kind==='dev'&&x.st==='dis'&&authRole==='admin'?`<div style="margin-top:4px;"><button class="btn btn-sm" style="border-color:#64748b;color:#334155;" onclick="undoDismantle('${x.r.id}')">↩️ ${TT('تراجع عن التفكيك','Undo dismantle')}</button></div>`:''}</td></tr>`; }).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">${TT('ماكو شي هنا 👍','Nothing here 👍')}</td></tr>`}
     </tbody></table></div>${list.length>shown.length?`<p style="font-size:12px;color:var(--muted)">${TT('معروض','Showing')} ${shown.length} ${TT('من','of')} ${list.length}</p>`:''}</div>
-  ${renderNewDevicesPanel()}
+
   ${recon.length?`<div class="panel"><div class="panel-head"><h3>⚖️ ${TT('المطابقة','Reconciliation')}</h3><span style="font-size:12px;color:var(--muted)">${TT('الفرق لازم يكون صفر لمن كلشي يوصل','The gap should be zero once everything arrives')}</span></div>
-    <div class="table-wrap"><table><thead><tr><th>${T('branchLabel')}</th><th>${TT('قطع تبدلت','Parts replaced')}</th><th>${TT('قطع بذمة الفرع','Parts owed')}</th><th>${TT('بالطريق','On the way')}</th><th>${TT('وصلت / محفوظة','Received / kept')}</th><th>${TT('سواب بجهاز بديل','SWAP replacements')}</th><th>${TT('أجهزة عاطلة','Defective devices')}</th><th>${TT('بذمة الفرع','Owed')}</th><th>${TT('بالطريق','On the way')}</th><th>${TT('وصلت / محفوظة','Received / kept')}</th><th>${TT('تفككت','Dismantled')}</th><th>${TT('فرق السواب','SWAP gap')}</th><th>${TT('متأخر +7','Late 7+')}</th><th>${TT('أجهزة جديدة استلمها','New devices received')}</th><th>${TT('انطى بالسواب','Given in SWAP')}</th><th>${TT('باقية عنده','Still at branch')}</th><th>${TT('سواب بجهاز مو مسجل','Unlisted SWAP device')}</th></tr></thead><tbody>
-    ${recon.map(x=>{ const gap = x.swaps - x.devs; return `<tr><td><b>${E(x.name)}</b>${x.keep?` <span style="font-size:10.5px;color:#0891b2">(${TT('يحتفظ','keeps')})</span>`:''}</td><td class="mono">${x.parts}</td><td class="mono" style="color:${x.pHeld?'#dc2626':'inherit'}">${x.pHeld}</td><td class="mono">${x.pSent}</td><td class="mono">${x.pDone}</td><td class="mono">${x.swaps}</td><td class="mono">${x.devs}</td><td class="mono" style="color:${x.dHeld?'#dc2626':'inherit'}">${x.dHeld}</td><td class="mono">${x.dSent}</td><td class="mono">${x.dDone}</td><td class="mono">${x.dDis}</td><td class="mono" style="font-weight:700;color:${gap?'#dc2626':'#16a34a'}">${gap}</td><td class="mono" style="color:${x.overdue?'#dc2626':'inherit'}">${x.overdue}</td><td class="mono">${x.ndIn}</td><td class="mono">${x.ndSwap}</td><td class="mono">${x.ndHere}</td><td class="mono" style="color:${x.unlisted?'#dc2626':'inherit'}">${x.unlisted}</td></tr>`; }).join('')}
+    <div class="table-wrap"><table><thead><tr><th>${T('branchLabel')}</th><th>${TT('قطع تبدلت','Parts replaced')}</th><th>${TT('قطع بذمة الفرع','Parts owed')}</th><th>${TT('بالطريق','On the way')}</th><th>${TT('وصلت / محفوظة','Received / kept')}</th><th>${TT('سواب بجهاز بديل','SWAP replacements')}</th><th>${TT('أجهزة عاطلة','Defective devices')}</th><th>${TT('بذمة الفرع','Owed')}</th><th>${TT('بالطريق','On the way')}</th><th>${TT('وصلت / محفوظة','Received / kept')}</th><th>${TT('تفككت','Dismantled')}</th><th>${TT('فرق السواب','SWAP gap')}</th><th>${TT('متأخر +7','Late 7+')}</th></tr></thead><tbody>
+    ${recon.map(x=>{ const gap = x.swaps - x.devs; return `<tr><td><b>${E(x.name)}</b>${x.keep?` <span style="font-size:10.5px;color:#0891b2">(${TT('يحتفظ','keeps')})</span>`:''}</td><td class="mono">${x.parts}</td><td class="mono" style="color:${x.pHeld?'#dc2626':'inherit'}">${x.pHeld}</td><td class="mono">${x.pSent}</td><td class="mono">${x.pDone}</td><td class="mono">${x.swaps}</td><td class="mono">${x.devs}</td><td class="mono" style="color:${x.dHeld?'#dc2626':'inherit'}">${x.dHeld}</td><td class="mono">${x.dSent}</td><td class="mono">${x.dDone}</td><td class="mono">${x.dDis}</td><td class="mono" style="font-weight:700;color:${gap?'#dc2626':'#16a34a'}">${gap}</td><td class="mono" style="color:${x.overdue?'#dc2626':'inherit'}">${x.overdue}</td></tr>`; }).join('')}
     </tbody></table></div>
     <p style="font-size:11.5px;color:var(--muted);margin:6px 0 0;">${TT('«فرق السواب» = السوابات اللي انطى بيها جهاز بديل ناقص الأجهزة العاطلة المسجلة. إذا مو صفر، اكو سواب ما دخل جهازه العاطل.','"SWAP gap" = SWAPs with a replacement device minus defective devices recorded. If not zero, a SWAP has no defective device recorded.')}</p></div>`:''}`;
 }
@@ -9606,6 +9608,21 @@ function approveTransfer(id){
   saveStockMoves(); saveInventory(); saveTransfers();
   render();
 }
+// v2026.12.16d — tick parts on the way and confirm them together
+let trBulk = false; const owSel = new Set();
+function owToggle(id, on){ if(on) owSel.add(id); else owSel.delete(id); owSelUI(); }
+function owToggleAll(on){ document.querySelectorAll('.ow-chk').forEach(c=>{ c.checked = on; if(on) owSel.add(c.dataset.id); else owSel.delete(c.dataset.id); }); owSelUI(); }
+function owSelUI(){ const n = [...owSel].filter(id=>{ const t = state.transfers.find(x=>x.id===id); return t && t.status==='in_transit' && canReceiveTransfer(t); }).length;
+  const b = document.getElementById('owBulkBtn'); if(b){ b.disabled = !n; b.querySelector('span').textContent = n; } }
+function confirmReceiptSelected(){
+  const list = [...owSel].map(id=>state.transfers.find(x=>x.id===id)).filter(t=>t && t.status==='in_transit' && canReceiveTransfer(t));
+  if(!list.length){ alert(TT('أشّر على القطع اللي وصلتك أول.','Tick the parts that arrived first.')); return; }
+  const qty = list.reduce((a,t)=>a+(Number(t.qty)||0),0);
+  if(!confirm(TT(`تأكيد استلام ${list.length} سطر (${qty} قطعة)؟ تنضاف لمخزنك هسه.`, `Confirm receipt of ${list.length} lines (${qty} pcs)? They are added to your stock now.`))) return;
+  trBulk = true;
+  try { list.forEach(t=>confirmReceiptTransfer(t.id)); } finally { trBulk = false; }
+  owSel.clear(); render();
+}
 function confirmReceiptTransfer(id){
   const t = state.transfers.find(x=>x.id===id);
   if(!t || t.status!=='in_transit') return;
@@ -9644,7 +9661,7 @@ function confirmReceiptTransfer(id){
     if(job.partReq && job.partReq.transferId===t.id){ job.partReq.status = 'received'; job.partReq.receivedAt = t.receivedAt; }
     saveRepairs();
   }
-  render();
+  if(!trBulk) render();
 }
 // the receiver says the part never arrived: nothing is added to its stock and the quantity goes back to the sender
 function refuseTransferReceipt(id){
