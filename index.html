@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16g', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.16h', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16g', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.16h', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -2989,8 +2989,8 @@ function renderTransfers(){
   // v2026.12.16g — filter by sender / receiver
   const onWay = onWayAll.filter(t=>(!owFrom || t.fromBranchId===owFrom) && (!owTo || t.toBranchId===owTo));
   const owLocs = [MAIN_WH_ID, ...state.branches.map(b=>b.id).filter(id=>id!==MAIN_WH_ID)];
-  const owCnt = (k, id)=>onWayAll.filter(t=>t[k]===id).length;
-  const owSelHtml = (k, cur, label)=>`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;">${label}<select style="width:auto;min-width:150px;padding:6px 8px;" onchange="${k==='fromBranchId'?'owFrom':'owTo'}=this.value;owSel.clear();render()"><option value="">${TT('الكل','All')} (${onWayAll.length})</option>${owLocs.filter(id=>owCnt(k,id)).map(id=>`<option value="${E(id)}" ${cur===id?'selected':''}>${E(locName(id))} (${owCnt(k,id)})</option>`).join('')}</select></label>`;
+  // v2026.12.16h — every location in both lists, no «all» option (clear the filter to see everything)
+  const owSelHtml = (k, cur, label)=>`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;">${label}<select style="width:auto;min-width:160px;padding:6px 8px;" onchange="${k==='fromBranchId'?'owFrom':'owTo'}=this.value;owSel.clear();render()"><option value="" disabled ${cur?'':'selected'}>— ${TT('اختار','Choose')} —</option>${owLocs.map((id,i)=>`<option value="${E(id)}" ${cur===id?'selected':''}>${E(locName(id))}</option>${i===0?'<option disabled>──────────</option>':''}`).join('')}</select></label>`;
   const viaMain = myBranchId ? state.transfers.filter(t=>t.kind==='return' && t.forwardTo===myBranchId && ['pending','in_transit'].includes(t.status)) : [];
   const E = rdEsc;
   const onWayPanel = (onWayAll.length || viaMain.length) ? `<div class="panel" style="border:2px solid #6366f1;">
@@ -3005,6 +3005,7 @@ function renderTransfers(){
         <td class="mono">${t.qty}</td><td>${E(locName(t.fromBranchId))}</td>${authRole==='admin'?`<td>${E(locName(t.toBranchId))}</td>`:''}
         <td style="font-size:12px;">${fmtDate(t.sentAt||t.requestedAt)}${t.sentBy?`<div style="color:var(--muted)">${E(t.sentBy)}</div>`:''}<div style="color:${daysSince(t.sentAt||t.requestedAt)>3?'#dc2626':'var(--muted)'}">${daysSince(t.sentAt||t.requestedAt)} ${T('daysLabel')}</div></td>
         <td style="white-space:nowrap;">${canReceiveTransfer(t)?`<button class="btn btn-sm btn-primary" onclick="confirmReceiptTransfer('${t.id}')">${icon('check')} ${T('confirmReceiptBtn')}</button> <button class="btn btn-sm btn-danger" onclick="refuseTransferReceipt('${t.id}')">✕ ${TT('ما وصلت','Not received')}</button>`:''}</td></tr>`).join('')}
+      ${!onWay.length?`<tr><td colspan="${authRole==='admin'?7:6}" style="text-align:center;color:var(--muted);padding:16px;">${TT('ماكو قطع بالطريق بهذا الاختيار','No parts on the way for this choice')}</td></tr>`:''}
       ${viaMain.map(t=>`<tr style="opacity:.85">
         <td></td><td>${E(t.name)} <span class="mono" style="color:var(--muted);">(${E(t.code)})</span><div style="font-size:11.5px;color:#b45309;">↩️ ${TT(`من ${locName(t.fromBranchId)} عن طريق المخزن الرئيسي — يوصلك لما المخزن يبعثه`, `From ${locName(t.fromBranchId)} via the main warehouse — it reaches you once the warehouse sends it`)}</div></td>
         <td class="mono">${t.qty}</td><td>${E(locName(t.fromBranchId))}</td>${authRole==='admin'?`<td>${E(locName(t.toBranchId))}</td>`:''}
