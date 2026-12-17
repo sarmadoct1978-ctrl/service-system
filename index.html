@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.17', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.17b', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.17', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.17b', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -5893,7 +5893,8 @@ async function pullChanges(force){
     }
     // v2026.12.17 — new activation data uploaded while this page was open: load it without a page reload
     const am = meta[ACT_KEY];
-    if(am && am.version && sync.versions[ACT_KEY]!==am.version){ const had = !!sync.versions[ACT_KEY]; sync.versions[ACT_KEY] = am.version; if(had) actLoad(); }
+    // also when this device never got it: at start-up Drive was not connected yet, so only the local cache was tried (branch devices had none)
+    if(am && am.version && (sync.versions[ACT_KEY]!==am.version || !actMap) && !actLoading){ sync.versions[ACT_KEY] = am.version; actLoad(); }
     if(changed && dedupeBranches()) changed = true;
     if(changed && runBilingualNames()) changed = true;
     if(viewOnly){ sync.dirty.clear(); takeViewSnap(); }
