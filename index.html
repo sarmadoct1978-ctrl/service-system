@@ -874,7 +874,7 @@ let lang = 'ar';
 const STR = {
   ar:{
     navDashboard:'لوحة التحكم', navDevices:'الأجهزة', navInventory:'المخزون', navInvoices:'الفواتير', navReports:'التقارير', navBranches:'الفروع', navAudit:'سجل التدقيق', navCallCenter:'الكول سنتر', navTransfers:'تحويل المخزون',
-    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.17b', loading:'جارِ التحميل...',
+    brand:'صيانة الميدان', brandSub:'نظام إدارة الصيانة', version:'إصدار v2026.12.20', loading:'جارِ التحميل...',
     dashTitle:'لوحة التحكم', dashSub:'نظرة عامة على حالة الورشة اليوم',
     devicesTitle:'استقبال الأجهزة', devicesSub:'تتبع حالة كل جهاز من الاستلام حتى التسليم',
     inventoryTitle:'المخزون', inventorySub:'إدارة قطع الغيار والكميات',
@@ -928,7 +928,7 @@ const STR = {
     xlStatusSheet:'توزيع الحالات', xlStatus:'الحالة', xlCount:'العدد',
     xlLowStockSheet:'مخزون منخفض',
     xlDevicesSheet:'الأجهزة', xlDate:'التاريخ', xlCustomer:'الزبون', xlPhone:'الهاتف', xlDevice:'الجهاز',
-    xlImei:'IMEI', xlIssue:'العطل', xlCost:'التكلفة', xlType:'النوع', xlWarranty:'الضمان',
+    xlImei:'IMEI', xlSn:'الرقم التسلسلي SN', xlIssue:'العطل', xlCost:'التكلفة', xlType:'النوع', xlWarranty:'الضمان',
     xlInvoicesSheet:'الفواتير', xlTotal:'الإجمالي', xlPaid:'الحالة',
     printPaymentBtn:'وصل قبض',
     paymentReceiptTitle:'وصل قبض',
@@ -1022,7 +1022,7 @@ const STR = {
   },
   en:{
     navDashboard:'Dashboard', navDevices:'Devices', navInventory:'Inventory', navInvoices:'Invoices', navReports:'Reports', navBranches:'Branches', navAudit:'Audit Log', navCallCenter:'Call Center', navTransfers:'Stock Transfers',
-    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.17b', loading:'Loading...',
+    brand:'Al-Maidan Maintenance', brandSub:'Repair management system', version:'Version v2026.12.20', loading:'Loading...',
     dashTitle:'Dashboard', dashSub:"Today's overview of the workshop",
     devicesTitle:'Device intake', devicesSub:'Track each device from intake to delivery',
     inventoryTitle:'Inventory', inventorySub:'Manage spare parts and quantities',
@@ -1076,7 +1076,7 @@ const STR = {
     xlStatusSheet:'Status distribution', xlStatus:'Status', xlCount:'Count',
     xlLowStockSheet:'Low stock',
     xlDevicesSheet:'Devices', xlDate:'Date', xlCustomer:'Customer', xlPhone:'Phone', xlDevice:'Device',
-    xlImei:'IMEI', xlIssue:'Issue', xlCost:'Cost', xlType:'Type', xlWarranty:'Warranty',
+    xlImei:'IMEI', xlSn:'Serial number (SN)', xlIssue:'Issue', xlCost:'Cost', xlType:'Type', xlWarranty:'Warranty',
     xlInvoicesSheet:'Invoices', xlTotal:'Total', xlPaid:'Status',
     printPaymentBtn:'Payment receipt',
     paymentReceiptTitle:'Payment Receipt',
@@ -1716,7 +1716,7 @@ function apprCard(kind, x){
     const r = x;
     return `<div class="appr-card">
       <div class="appr-top"><b class="mono">${E(r.jobNo||'-')}</b> · ${E(branchName(r.branchId))} <span style="flex:1"></span>${swapKindBadge(r)}</div>
-      ${apprRow(TT('الجهاز','Device'), E(deviceLabel(r)))}${apprRow('IMEI', `<span class="mono">${E(r.imei||'-')}</span>`)}
+      ${apprRow(TT('الجهاز','Device'), E(deviceLabel(r)))}${apprRow(r.imei||!r.sn?'IMEI':'SN', `<span class="mono">${E(r.imei||r.sn||'-')}</span>`)}
       ${apprRow(TT('الزبون','Customer'), E(r.customerName||''))}${apprRow(TT('العطل','Issue'), E(r.issue||''))}
       ${apprRow(TT('أيام من التفعيل','Days from activation'), r.notActive?TT('غير مفعل','Not active'):(r.swapDays!==undefined?r.swapDays:''))}
       ${apprRow(TT('ملاحظة السواب','Swap note'), E(r.swapNote||''))}${apprRow(TT('استلم','Received'), fmtDate(r.createdAt))}
@@ -2168,7 +2168,7 @@ function filteredDevicesList(){
   if(deviceBrandFilter) list = list.filter(r=>(r.deviceBrand||'').toLowerCase()===deviceBrandFilter.toLowerCase());
   if(deviceSearch){
     const q = deviceSearch.toLowerCase();
-    list = list.filter(r=> (r.customerName+(r.agentName||'')+(r.notActive?'not active':'')+r.phone+(r.deviceBrand||'')+' '+r.deviceModel+(r.imei||'')+(r.jobNo||'')).toLowerCase().includes(q));
+    list = list.filter(r=> (r.customerName+(r.agentName||'')+(r.notActive?'not active':'')+r.phone+(r.deviceBrand||'')+' '+r.deviceModel+(r.imei||'')+(r.sn||'')+(r.jobNo||'')).toLowerCase().includes(q));
   }
   return list;
 }
@@ -2221,7 +2221,7 @@ function filteredSwaps(){
   if(swapFilter==='defect') list = list.filter(r=>r.swapKind==='defect');
   if(swapSearch){
     const q = swapSearch.toLowerCase();
-    list = list.filter(r=>(r.customerName+(r.agentName||'')+(r.notActive?'not active':'')+(r.phone||'')+(r.deviceBrand||'')+' '+r.deviceModel+(r.newDeviceModel||'')+(r.imei||'')+(r.newImei||'')+(r.jobNo||'')).toLowerCase().includes(q));
+    list = list.filter(r=>(r.customerName+(r.agentName||'')+(r.notActive?'not active':'')+(r.phone||'')+(r.deviceBrand||'')+' '+r.deviceModel+(r.newDeviceModel||'')+(r.imei||'')+(r.sn||'')+(r.newImei||'')+(r.jobNo||'')).toLowerCase().includes(q));
   }
   return list;
 }
@@ -2386,7 +2386,7 @@ function boardFromLabel(v){
   for(const [k,[ar,en]] of Object.entries(BOARD_XL)) if(s===ar.toLowerCase() || s===en.toLowerCase() || s===k) return k;
   return null;
 }
-const DEVICE_XL_COLS = ['jobCardNo','colBranch','xlReceivedDate','xlDeliveredDate','xlJobAge','xlCustomer','xlPhone','deviceBrand','xlModel','xlImei','newImeiLabel','xlIssue',...REPAIR_XL_COLS,'status','xlType','xlWarranty','xlCost','xlTechnician','xlPaid','xlAgent','xlNotActive'];
+const DEVICE_XL_COLS = ['jobCardNo','colBranch','xlReceivedDate','xlDeliveredDate','xlJobAge','xlCustomer','xlPhone','deviceBrand','xlModel','xlImei','xlSn','newImeiLabel','xlIssue',...REPAIR_XL_COLS,'status','xlType','xlWarranty','xlCost','xlTechnician','xlPaid','xlAgent','xlNotActive'];
 function exportDevicesExcel(){
   if(typeof XLSX === 'undefined'){ alert(lang==='ar'?'تعذّر تحميل مكتبة التصدير، تحقق من الاتصال بالإنترنت.':'Could not load the export library, check your internet connection.'); return; }
   const list = filteredDevicesList();
@@ -2395,7 +2395,7 @@ function exportDevicesExcel(){
     DEVICE_XL_COLS.map(k=>T(k)),
     ...list.map(r=>[
       r.jobNo||'', branchName(r.branchId), fmtDate(r.createdAt), r.deliveredAt?fmtDate(r.deliveredAt):'', jobAgeDays(r), r.customerName||'', String(r.phone||''), r.deviceBrand||'', r.deviceModel||'',
-      String(r.imei||''), String(r.newImei||''), r.issue||'', ...jobRepairXl(r), DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]),
+      String(r.imei||''), String(r.sn||''), String(r.newImei||''), r.issue||'', ...jobRepairXl(r), DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]),
       Number(r.estCost)||0, r.technician||'', r.paid?T('yes'):T('no'), r.agentName||'', r.notActive?T('yes'):''
     ])
   ]);
@@ -2448,6 +2448,7 @@ function importDevicesExcel(evt){
         { const kb = KNOWN_BRANDS.find(x=>x.toLowerCase()===deviceBrand.toLowerCase()); if(kb) deviceBrand = kb; }
         if(!deviceBrand){ const d = detectBrand(deviceModel); if(d && d.model){ deviceBrand = d.brand; deviceModel = d.model; } }
         const imei = txt(row,'xlImei');
+        const sn = normSn(txt(row,'xlSn'));
         const newImei = txt(row,'newImeiLabel');
         const issue = txt(row,'xlIssue');
         const technician = txt(row,'xlTechnician');
@@ -2479,6 +2480,7 @@ function importDevicesExcel(evt){
           if(deviceModel) upd.deviceModel = deviceModel;
           if(deviceBrand) upd.deviceBrand = deviceBrand;
           if(imei) upd.imei = imei;
+          if(sn) upd.sn = sn;
           if(newImei){ upd.newImei = newImei; if(!existing.swapDate) upd.swapDate = existing.deliveredAt || existing.createdAt || new Date().toISOString(); }
           if(issue) upd.issue = issue;
           if(technician) upd.technician = technician;
@@ -2517,7 +2519,7 @@ function importDevicesExcel(evt){
         const cancelReason = String(row['سبب الإلغاء']||row['Cancel reason']||'').trim();
         const newJobNo = jobNo || await genJobNo(branchId, createdAt);
         state.repairs.push({
-          id: uid(), jobNo:newJobNo, customerName, agentName, phone, branchId, deviceBrand, deviceModel, imei, newImei, swapDate: newImei ? new Date().toISOString() : '', issue,
+          id: uid(), jobNo:newJobNo, customerName, agentName, phone, branchId, deviceBrand, deviceModel, imei, sn, newImei, swapDate: newImei ? new Date().toISOString() : '', issue,
           estCost: estCost||0, technician, repairType: repairType||'', xlParts: partsTxt||'', softwareOps: softwareOps||[], badPart: badPartIn||null, boardAction: boardAction||'', techNote, status: status||STATUSES[0], serviceType: serviceType||SERVICE_TYPES[0],
           warrantyStatus: warrantyStatus||WARRANTY_STATUSES[0], partsUsed: [], photoBefore:null, photoAfter:null,
           paid: !!paid, paidAt: paid ? new Date().toISOString() : null, createdAt, updatedAt: new Date().toISOString(),
@@ -4126,8 +4128,8 @@ function exportReportsExcel(){
   XLSX.utils.book_append_sheet(wb, wsInventory, T('inventoryReportsTitle'));
 
   const wsDevices = XLSX.utils.aoa_to_sheet([
-    [T('jobCardNo'), T('colBranch'), T('xlReceivedDate'), T('xlDeliveredDate'), T('xlJobAge'), T('xlCustomer'), T('xlPhone'), T('deviceBrand'), T('xlModel'), T('xlImei'), T('newImeiLabel'), T('xlIssue'), ...REPAIR_XL_COLS.map(k=>T(k)), T('xlTechnician'), T('status'), T('xlType'), T('xlWarranty'), T('xlCost')],
-    ...repairs.map(r=>[r.jobNo||'', branchName(r.branchId), fmtDate(r.createdAt), r.deliveredAt?fmtDate(r.deliveredAt):'', jobAgeDays(r), r.customerName, r.phone, r.deviceBrand||'', r.deviceModel, String(r.imei||''), String(r.newImei||''), r.issue||'', ...jobRepairXl(r), r.technician||'', DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]), r.estCost])
+    [T('jobCardNo'), T('colBranch'), T('xlReceivedDate'), T('xlDeliveredDate'), T('xlJobAge'), T('xlCustomer'), T('xlPhone'), T('deviceBrand'), T('xlModel'), T('xlImei'), T('xlSn'), T('newImeiLabel'), T('xlIssue'), ...REPAIR_XL_COLS.map(k=>T(k)), T('xlTechnician'), T('status'), T('xlType'), T('xlWarranty'), T('xlCost')],
+    ...repairs.map(r=>[r.jobNo||'', branchName(r.branchId), fmtDate(r.createdAt), r.deliveredAt?fmtDate(r.deliveredAt):'', jobAgeDays(r), r.customerName, r.phone, r.deviceBrand||'', r.deviceModel, String(r.imei||''), String(r.sn||''), String(r.newImei||''), r.issue||'', ...jobRepairXl(r), r.technician||'', DL(r.status), DL(r.serviceType||SERVICE_TYPES[0]), DL(r.warrantyStatus||WARRANTY_STATUSES[0]), r.estCost])
   ]);
   XLSX.utils.book_append_sheet(wb, wsDevices, T('xlDevicesSheet'));
 
@@ -4219,7 +4221,7 @@ async function printReceipt(id){
       ${r.agentName?`<div class="receipt-row"><span>${T('xlAgent')}</span><span>${attrSafe(r.agentName)}</span></div>`:''}
       <div class="receipt-row"><span>${T('receiptPhone')}</span><span>${r.phone||'-'}</span></div>
       <div class="receipt-row"><span>${T('deviceBrand')}</span><span>${r.deviceBrand||'-'}</span></div><div class="receipt-row"><span>${T('xlModel')}</span><span>${r.deviceModel}</span></div>
-      ${r.imei?`<div class="receipt-row"><span>${isSwapRepair(r)?T('oldImeiLabel'):'IMEI'}</span><span>${r.imei}</span></div>`:''}
+      ${r.imei?`<div class="receipt-row"><span>${isSwapRepair(r)?T('oldImeiLabel'):'IMEI'}</span><span>${r.imei}</span></div>`:''}${r.sn?`<div class="receipt-row"><span>SN</span><span>${attrSafe(r.sn)}</span></div>`:''}
       ${(isSwapRepair(r)&&r.newImei)?`<div class="receipt-row"><span>${T('newImeiLabel')}</span><span>${r.newImei}</span></div>`:''}
       ${(isSwapRepair(r)&&r.newDeviceModel)?`<div class="receipt-row"><span>${T('newDeviceModelLabel')}</span><span>${r.newDeviceModel}</span></div>`:''}
       <div class="receipt-row"><span>${T('receiptIssue')}</span><span>${r.issue||'-'}</span></div>
@@ -4272,7 +4274,7 @@ async function printJobCard(id){
       ${r.agentName?`<div class="receipt-row"><span>${T('xlAgent')}</span><span>${attrSafe(r.agentName)}</span></div>`:''}
       <div class="receipt-row"><span>${T('receiptPhone')}</span><span>${r.phone||'-'}</span></div>
       <div class="receipt-row"><span>${T('deviceBrand')}</span><span>${r.deviceBrand||'-'}</span></div><div class="receipt-row"><span>${T('xlModel')}</span><span>${r.deviceModel}</span></div>
-      ${r.imei?`<div class="receipt-row"><span>${isSwapRepair(r)?T('oldImeiLabel'):'IMEI'}</span><span>${r.imei}</span></div>`:''}
+      ${r.imei?`<div class="receipt-row"><span>${isSwapRepair(r)?T('oldImeiLabel'):'IMEI'}</span><span>${r.imei}</span></div>`:''}${r.sn?`<div class="receipt-row"><span>SN</span><span>${attrSafe(r.sn)}</span></div>`:''}
       ${(isSwapRepair(r)&&r.newImei)?`<div class="receipt-row"><span>${T('newImeiLabel')}</span><span>${r.newImei}</span></div>`:''}
       ${(isSwapRepair(r)&&r.newDeviceModel)?`<div class="receipt-row"><span>${T('newDeviceModelLabel')}</span><span>${r.newDeviceModel}</span></div>`:''}
       <div class="receipt-row"><span>${T('receiptIssue')}</span><span>${r.issue||'-'}</span></div>
@@ -4471,7 +4473,7 @@ function renderCCFollowUp(){
     return `<button class="btn btn-sm ${ccTab===k?'btn-primary':''}" style="${ccTab===k?'':`border-color:${q.c};color:${q.c}`}" onclick="ccTab='${k}';render()">${ccLabel(q)}${n!==''?` <b>${n}</b>`:''}</button>`; }).join('');
   let list = ccQueue(ccTab);
   const q = ccSearch.trim().toLowerCase();
-  if(q) list = (ccTab==='all'?list:ccQueue('all')).filter(r=>[r.jobNo,r.customerName,r.phone,r.imei,deviceLabel(r),branchName(r.branchId)].join(' ').toLowerCase().includes(q));
+  if(q) list = (ccTab==='all'?list:ccQueue('all')).filter(r=>[r.jobNo,r.customerName,r.phone,r.imei,r.sn,deviceLabel(r),branchName(r.branchId)].join(' ').toLowerCase().includes(q));
   const shown = list.slice(0,300);
   return `
     <div class="panel" style="padding:12px 16px;">
@@ -4547,7 +4549,7 @@ function openCCJob(id){
   showModal(`
     <div style="display:flex;align-items:center;gap:10px;"><h3 style="margin:0;flex:1;">${rdEsc(r.jobNo||'-')} · ${rdEsc(r.customerName||'')}</h3><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
     <div class="appr-card" style="margin-top:10px;">
-      ${apprRow(T('receiptPhone'), r.phone?`<a class="mono" href="tel:${rdEsc(r.phone)}" onclick="ccAfterContact('${r.id}')">${rdEsc(r.phone)}</a>`:'-')}${apprRow(T('colDevice'), rdEsc(deviceLabel(r)))}${apprRow('IMEI', `<span class="mono">${rdEsc(r.imei||'-')}</span>`)}
+      ${apprRow(T('receiptPhone'), r.phone?`<a class="mono" href="tel:${rdEsc(r.phone)}" onclick="ccAfterContact('${r.id}')">${rdEsc(r.phone)}</a>`:'-')}${apprRow(T('colDevice'), rdEsc(deviceLabel(r)))}${apprRow(r.imei||!r.sn?'IMEI':'SN', `<span class="mono">${rdEsc(r.imei||r.sn||'-')}</span>`)}
       ${apprRow(T('colBranch'), rdEsc(branchName(r.branchId)))}${apprRow(TT('الحالة','Status'), rdEsc(r.status))}${apprRow(TT('العطل','Issue'), rdEsc(r.issue||''))}
       ${apprRow(TT('الكلفة','Cost'), (Number(r.estCost)||0)>0?`${money(r.estCost)} ${T('currency')}`:'')}${apprRow(TT('موافقة السعر','Price approval'), isOutWarranty(r)?ccQuoteText(r):'')}
       ${apprRow(TT('تاريخ الاستلام','Received'), fmtDateTime(r.createdAt))}${r.ccAppointment?apprRow(TT('موعد','Appointment'), `${fmtDateTime(r.ccAppointment.at)} · ${rdEsc(branchName(r.ccAppointment.branchId))}`):''}
@@ -6730,7 +6732,7 @@ function renderWCheck(){
     <div class="panel-head"><h3>⏳ ${TT('بانتظار الچيك','Waiting for check')} (${pend.length})</h3></div>
     ${pend.length ? `<div class="table-wrap"><table><thead><tr><th>${TT('الجوب','Job')}</th><th>${TT('الفرع','Branch')}</th><th>${TT('الجهاز','Device')}</th><th>IMEI</th><th>${TT('التفعيل','Activation')}</th><th>${TT('العطل','Fault')}</th><th>${TT('الفرع حدده','Branch set')}</th><th>${TT('من','Waiting')}</th><th></th></tr></thead><tbody>
       ${pend.map(r=>`<tr><td class="mono">${authRole==='admin'?`<a href="#" onclick="openRepairModal('${r.id}');return false;">${attrSafe(r.jobNo||'-')}</a>`:attrSafe(r.jobNo||'-')}</td><td>${attrSafe(branchName(r.branchId))}</td><td>${attrSafe(deviceLabel(r))}${r.swapKind||isSwapRepair(r)?' <span class="status-badge">SWAP</span>':''}</td>
-        <td class="mono">${attrSafe(r.imei||'-')}</td><td class="mono">${act(r)}</td><td style="font-size:12px;">${attrSafe(r.issue||'')}</td><td style="font-size:12px;">${r.warrantyStatus===WARRANTY_STATUSES[0]?'UW':'OW'}</td><td>${age(r)}</td>
+        <td class="mono">${attrSafe(deviceIdLabel(r))}</td><td class="mono">${act(r)}</td><td style="font-size:12px;">${attrSafe(r.issue||'')}</td><td style="font-size:12px;">${r.warrantyStatus===WARRANTY_STATUSES[0]?'UW':'OW'}</td><td>${age(r)}</td>
         <td style="white-space:nowrap;"><button class="btn btn-sm btn-primary" onclick="wcDecide('${r.id}','in')" title="${TT('الجهاز من ستوك ميدان','Device is Al-Maidan stock')}">✓ ${TT('ضمان ميدان','Al-Maidan')}</button> <button class="btn btn-sm btn-danger" onclick="wcDecide('${r.id}','out')" title="${TT('مو من ستوكنا: يصير خارج الضمان','Not our stock: becomes out of warranty')}">✗ ${TT('خارجي','External')}</button></td></tr>`).join('')}
     </tbody></table></div>` : `<p style="color:var(--muted);font-size:13px;">${TT('ماكو طلبات بالانتظار.','No requests waiting.')}</p>`}
   </div>
@@ -7138,7 +7140,7 @@ function checkStatusChange(r, to){
     const m = TT('البوردة الرئيسية تبدّلت: لازم تكتب الـ IMEI الجديد بالجوب قبل ما يكمل. افتح الجوب ← قسم «البوردة الرئيسية» ← IMEI الجديد.\nإذا البورد تصلّح بس وما تبدّل، اختار «تصليح البورد».','The mainboard was replaced: enter the new IMEI on the job before completing it (open the job → Mainboard → New IMEI).\nIf the board was only repaired, choose "Board repair".');
     if(authRole==='admin') add(m + TT('\nتكمل كمدير بدون IMEI جديد؟','\nContinue as admin without the new IMEI?')); else return {error: m};
   }
-  if([ST.DONE, ST.READY, ST.DELIV].includes(to) && !String(r.imei||'').trim() && (!isOutWarranty(r) || isSwapRepair(r))) return {error: TT('الجوب ما يطلع بدون IMEI الجهاز. افتح الجوب واكتب الـ IMEI (من *#06# أو كارتونة الجهاز) قبل ما تكمله.','A job cannot be completed or delivered without the device IMEI. Open the job and enter the IMEI (from *#06# or the box) first.')};
+  if([ST.DONE, ST.READY, ST.DELIV].includes(to) && !String(r.imei||'').trim() && !String(r.sn||'').trim() && (isSwapRepair(r) || (!isOutWarranty(r) && !r.noId))) return {error: TT('الجوب ما يطلع بدون IMEI الجهاز أو رقمه التسلسلي. افتح الجوب واكتب الـ IMEI (من *#06# أو الكارتونة) أو الرقم التسلسلي، وإذا الجهاز ما بيه ولا واحد أشّر «الجهاز ما بيه IMEI ولا رقم تسلسلي».','A job cannot be completed or delivered without the device IMEI or serial number. Open the job and enter one of them, or tick "The device has no IMEI and no serial number".')};
   if([ST.DONE, ST.READY, ST.DELIV].includes(to) && isRefundSwap(r) && !((Number(r.refundAmount)||0)>0)) return {error: TT('السواب بتعويض مالي: سجّل مبلغ التعويض بالجوب قبل ما تكمله.','Money-compensation SWAP: record the compensation amount before completing the job.')};
   if([ST.DONE, ST.READY, ST.DELIV].includes(to) && isSwapRepair(r) && !isRefundSwap(r) && !r.newImei) return {error: TT('جهاز السواب ما يطلع بدون IMEI الجهاز الجديد. افتح الجوب وسجّل الـ IMEI الجديد أولاً.','A SWAP cannot be completed or delivered without the new device IMEI. Open the job and record the new IMEI first.')};
   return res;
@@ -7258,13 +7260,27 @@ function addMonthsISO(dateStr, months){
 function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function fmtISODate(s){ if(!s) return '-'; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; }
 function normImei(s){ return String(s||'').replace(/\D/g,''); }
+/* v2026.12.20 — serial number (SN) for devices without an IMEI (tablets/pads) */
+function normSn(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function snError(v, label){
+  const raw = String(v||'').trim(); const d = normSn(raw);
+  if(raw && !/^[A-Za-z0-9\s\-\/]+$/.test(raw)) return TT(`${label}: حروف إنكليزية وأرقام بس.`, `${label}: English letters and digits only.`);
+  if(d.length<6 || d.length>25) return TT(`${label}: لازم يكون من 6 إلى 25 حرف/رقم (كتبت ${d.length}). تأكد منه من الإعدادات أو ستيكر الجهاز.`, `${label}: must be 6 to 25 letters/digits (you entered ${d.length}). Check it in Settings or on the device sticker.`);
+  return null;
+}
+function deviceIdLabel(r){ return r && r.imei ? String(r.imei) : (r && r.sn ? 'SN '+r.sn : '-'); }
+function jobsBySn(sn, excludeId){
+  const n = normSn(sn); if(n.length<5) return [];
+  return state.repairs.filter(r=>r.id!==excludeId && normSn(r.sn)===n).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+}
 function jobsByImei(imei, excludeId){
   const n = normImei(imei); if(n.length<5) return [];
   return state.repairs.filter(r=>r.id!==excludeId && (normImei(r.imei)===n || normImei(r.newImei)===n)).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
 }
-function findRepeatOf(imei, excludeId, refISO){
+function findRepeatOf(imei, excludeId, refISO, sn){
   const ref = refISO ? new Date(refISO) : new Date();
-  return jobsByImei(imei, excludeId).find(j=>j.status===ST.DELIV && j.deliveredAt && (ref - new Date(j.deliveredAt)) <= REPEAT_DAYS*86400000 && (ref - new Date(j.deliveredAt)) >= 0) || null;
+  const list = normImei(imei).length>=5 ? jobsByImei(imei, excludeId) : jobsBySn(sn, excludeId);
+  return list.find(j=>j.status===ST.DELIV && j.deliveredAt && (ref - new Date(j.deliveredAt)) <= REPEAT_DAYS*86400000 && (ref - new Date(j.deliveredAt)) >= 0) || null;
 }
 function normPhone(p){ let d = String(p||'').replace(/\D/g,''); if(d.startsWith('00')) d = d.slice(2); if(d.startsWith('964')) d = d.slice(3); if(d.startsWith('0')) d = d.slice(1); return d.slice(-10); }
 function customerJobs(phone, excludeId){ const n = normPhone(phone); if(n.length<7) return []; return state.repairs.filter(r=>r.id!==excludeId && normPhone(r.phone)===n).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)); }
@@ -7652,6 +7668,8 @@ function openRepairModal(id){
       <div class="form-row" style="margin:0"><label>${TT('الموديل','Model')} *</label><input id="f_modelOther" placeholder="${TT('مثال: A15','e.g. A15')}"></div>
     </div>
     <div class="form-row"><label>IMEI</label><input id="f_imei" value="${editing?(editing.imei||''):''}" placeholder="${TT('15 رقم — من *#06# أو الكارتونة (إجباري للضمان، اختياري خارج الضمان)','15 digits — from *#06# or the box (required for warranty jobs, optional out of warranty)')}" maxlength="17" class="mono" oninput="updateImeiInfo();actApply()" inputmode="numeric"></div>
+    <div class="form-row"><label>${TT('الرقم التسلسلي SN · للأجهزة اللي ما بيها IMEI (مثل الباد)','Serial number (SN) · for devices without an IMEI (e.g. tablets)')}</label><input id="f_sn" value="${editing?attrSafe(editing.sn||''):''}" placeholder="${TT('من الإعدادات ← حول الجهاز، أو ستيكر الجهاز/الكارتونة','From Settings → About, or the device sticker/box')}" maxlength="30" class="mono" style="text-transform:uppercase" oninput="updateImeiInfo();snNoIdSync()"></div>
+    <label id="noIdRow" style="display:flex;align-items:center;gap:8px;margin:-4px 0 10px;font-size:13px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="f_noId" ${editing&&editing.noId?'checked':''} onchange="snNoIdSync()"> ${TT('الجهاز ما بيه IMEI ولا رقم تسلسلي','The device has no IMEI and no serial number')}</label>
     <div id="imeiInfo"></div><div id="actInfo"></div>
     <div class="form-row"><label>${TT('تاريخ ووقت الاستلام · Received','Received on · تاريخ ووقت الاستلام')}</label>
       <input id="f_receivedAt" type="datetime-local" value="${toLocalDT(editing ? editing.createdAt : new Date().toISOString())}" ${authRole==='admin'?'':'readonly'} title="${authRole==='admin'?TT('يتعبّى تلقائياً؛ المدير يكدر يصححه','Filled automatically; the admin can correct it'):TT('يتعبّى تلقائياً وقت فتح الجوب','Filled automatically when the job is opened')}"></div>
@@ -7802,16 +7820,22 @@ function updateCustInfo(){
   if(nameEl && !nameEl.value.trim()) nameEl.value = list[0].customerName||'';
   el.innerHTML = `<div class="info-box">${TT('زبون سابق','Returning customer')}: <b>${list[0].customerName}</b> — ${TT('عدد الأجهزة السابقة','previous jobs')}: ${list.length} · ${TT('آخر زيارة','last visit')} ${fmtDate(list[0].createdAt)} (${deviceLabel(list[0])})</div>`;
 }
+function snNoIdSync(){
+  const im = ((document.getElementById('f_imei')||{}).value||'').trim(), sn = ((document.getElementById('f_sn')||{}).value||'').trim();
+  const c = document.getElementById('f_noId'); if(c && (im || sn)) c.checked = false;
+}
 function updateImeiInfo(){
   const el = document.getElementById('imeiInfo'); if(!el) return;
   const imei = (document.getElementById('f_imei')||{}).value||'';
-  const list = jobsByImei(imei, modalCtx.id);
+  const snv = (document.getElementById('f_sn')||{}).value||'';
+  const bySn = normImei(imei).length<5;
+  const list = bySn ? jobsBySn(snv, modalCtx.id) : jobsByImei(imei, modalCtx.id);
   if(!list.length){ el.innerHTML = ''; return; }
   const editing = modalCtx.id ? state.repairs.find(r=>r.id===modalCtx.id) : null;
-  const rep = findRepeatOf(imei, modalCtx.id, editing ? editing.createdAt : null);
+  const rep = findRepeatOf(imei, modalCtx.id, editing ? editing.createdAt : null, snv);
   el.innerHTML = `<div class="info-box ${rep?'bad':'warn'}">
     ${rep?`<b>↺ ${TT(`هذا الجهاز رجع خلال ${REPEAT_DAYS} يوم من تسليمه`, `This device came back within ${REPEAT_DAYS} days of delivery`)}</b> — ${TT('الجوب','job')} ${rep.jobNo||''} (${TT('سُلّم','delivered')} ${fmtDate(rep.deliveredAt)}${rep.technician?' · '+T('technicianLabel')+' '+rep.technician:''})<br>`:''}
-    ${TT('هذا الـ IMEI إله جوبات سابقة:','This IMEI has previous jobs:')}
+    ${bySn?TT('هذا الرقم التسلسلي إله جوبات سابقة:','This serial number has previous jobs:'):TT('هذا الـ IMEI إله جوبات سابقة:','This IMEI has previous jobs:')}
     <ul style="margin:4px 0 0;padding-inline-start:18px;">${list.slice(0,5).map(j=>`<li>${j.jobNo||'-'} · ${fmtDate(j.createdAt)} · ${DL(j.status)} · ${j.issue||''}</li>`).join('')}</ul></div>`;
 }
 function attrSafe(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
@@ -8117,6 +8141,8 @@ async function saveRepair(id){
   if(!deviceModel){ alert(T('alertModelRequired')); return; }
   const kb = KNOWN_BRANDS.find(x=>x.toLowerCase()===deviceBrand.toLowerCase()); if(kb) deviceBrand = kb;
   const imei = g('f_imei').trim();
+  const sn = normSn(g('f_sn'));
+  const noId = !imei && !sn && !!(document.getElementById('f_noId')||{}).checked;
   const faults = selectedFaults();
   const issueNote = g('f_issueNote').trim();
   if(!faults.length){ alert(TT('اختار نوع العطل من القائمة (واحد أو أكثر).','Choose the fault type from the list (one or more).')); return; }
@@ -8152,14 +8178,16 @@ async function saveRepair(id){
   let quoteStatus = out ? (g('f_quote')||'pending') : '';
   if(!customerName || !deviceModel){ alert(T('alertNameModel')); return; }
   if(!WARRANTY_STATUSES.includes(warrantyStatus)){ alert(TT('اختار حالة الضمان: «ضمن الضمان» أو «خارج الضمان».','Choose the warranty status: in warranty or out of warranty.')); return; }
-  if(swap && !imei){ alert(TT('جوب السواب لازم بيه IMEI الجهاز القديم. اكتبه بخانة IMEI.','A SWAP job needs the old device IMEI. Enter it in the IMEI field.')); return; }
+  if(swap && !imei && !sn){ alert(TT('جوب السواب لازم بيه IMEI الجهاز القديم (أو الرقم التسلسلي إذا الجهاز ما بيه IMEI).','A SWAP job needs the old device IMEI (or the serial number if the device has no IMEI).')); return; }
   if(imei){ const e = imeiError(imei, 'IMEI'); if(e){ alert(e); return; } }
+  if(sn){ const e = snError(sn, TT('الرقم التسلسلي','Serial number')); if(e){ alert(e); return; } }
+  if(!imei && !sn && !noId && warrantyStatus===WARRANTY_STATUSES[0]){ alert(TT('جوب ضمان بدون IMEI ولا رقم تسلسلي.\nاكتب واحد منهم، وإذا الجهاز فعلاً ما بيه ولا واحد أشّر «الجهاز ما بيه IMEI ولا رقم تسلسلي».','Warranty job without an IMEI or serial number.\nEnter one of them, or tick "The device has no IMEI and no serial number" if it really has neither.')); const c = document.getElementById('f_noId'); if(c) c.scrollIntoView({block:'center'}); return; }
   if(!swap && boardAction==='replace' && !newImei && [ST.DONE, ST.READY, ST.DELIV].includes(status)){
     const m = TT('البوردة الرئيسية تبدّلت: اكتب الـ IMEI الجديد بقسم «البوردة الرئيسية» قبل الحفظ.\nإذا البورد تصلّح بس، اختار «تصليح البورد».','The mainboard was replaced: enter the new IMEI in the Mainboard section before saving.\nIf the board was only repaired, choose "Board repair".');
     if(authRole!=='admin'){ alert(m); setBoardAction('replace'); const i = document.getElementById('f_boardImei'); if(i){ i.scrollIntoView({block:'center'}); i.focus(); } return; }
     if(!confirm(m + TT('\nتحفظ كمدير بدون IMEI جديد؟','\nSave as admin without the new IMEI?'))) return;
   }
-  if(newImei){ const e = imeiError(newImei, T('newImeiLabel')); if(e){ alert(e); return; } }
+  if(newImei){ const e = (!imei && sn) ? snError(newImei, T('newImeiLabel')) : imeiError(newImei, T('newImeiLabel')); if(e){ alert(e); return; } }
   if(newImei && imei && normImei(newImei)===normImei(imei)){ alert(T('alertSameImei')); return; }
   if(newImei){
     const used = state.repairs.find(x=>x.id!==id && x.status!==CANCELLED_STATUS && (normImei(x.newImei)===normImei(newImei)));
@@ -8220,7 +8248,7 @@ async function saveRepair(id){
   if(receivedISO && new Date(receivedISO) > new Date(Date.now()+5*60000)){ alert(TT('تاريخ الاستلام ما يصير بالمستقبل.','The received date cannot be in the future.')); return; }
   const repairType = g('f_repairType');
   const techNote = g('f_techNote').trim();
-  const fields = {pendingParts: JSON.parse(JSON.stringify(modalPendingParts)), techNote, boardAction, customerName, agentName, notActive, phone, branchId, deviceBrand, deviceModel, imei, issue, faults, issueNote, repairType, estCost, laborCost, quoteStatus, technician, serviceType, warrantyStatus, activationDate, warrantyMonths, warrantyExpiry, newImei, newDeviceModel, swapDate, swapNote, swapInvId, swapMarket, badPart, partsUsed: JSON.parse(JSON.stringify(modalPartsUsed)), softwareOps: [...modalSoftware], photoBefore:modalPhotoBefore, photoAfter:modalPhotoAfter};
+  const fields = {pendingParts: JSON.parse(JSON.stringify(modalPendingParts)), techNote, boardAction, customerName, agentName, notActive, phone, branchId, deviceBrand, deviceModel, imei, sn, noId, issue, faults, issueNote, repairType, estCost, laborCost, quoteStatus, technician, serviceType, warrantyStatus, activationDate, warrantyMonths, warrantyExpiry, newImei, newDeviceModel, swapDate, swapNote, swapInvId, swapMarket, badPart, partsUsed: JSON.parse(JSON.stringify(modalPartsUsed)), softwareOps: [...modalSoftware], photoBefore:modalPhotoBefore, photoAfter:modalPhotoAfter};
   Object.assign(fields, swapRule.fields);
   if(!swap){ if(repairType!=='part'){ fields.partsUsed = []; fields.pendingParts = []; } if(repairType!=='software') fields.softwareOps = []; }
   if(swap){
@@ -8271,7 +8299,7 @@ async function saveRepair(id){
   if(prevRec){
     r = prevRec;
     const statusChanged = r.status!==status;
-    const imeiChanged = normImei(r.imei)!==normImei(imei);
+    const imeiChanged = normImei(r.imei)!==normImei(imei) || normSn(r.sn)!==sn;
     Object.assign(r, fields);
     if(statusChanged){
       if(status===CANCELLED_STATUS){ r.statusBeforeCancel = r.status; r.cancelReason = (cancelReason||'').trim(); }
@@ -8283,12 +8311,12 @@ async function saveRepair(id){
       if(Array.isArray(r.statusHistory) && r.statusHistory[0] && r.statusHistory[0].at===r.createdAt) r.statusHistory[0].at = receivedISO;
       r.createdAt = receivedISO;
     }
-    if(imeiChanged){ const rep = findRepeatOf(imei, r.id, r.createdAt); r.repeatOf = rep ? (rep.jobNo||rep.id) : ''; }
+    if(imeiChanged){ const rep = findRepeatOf(imei, r.id, r.createdAt, sn); r.repeatOf = rep ? (rep.jobNo||rep.id) : ''; }
     logAudit('repair_update', authRole, currentActorName(), `${T('auditDeviceUpdated')}: ${deviceBrand} ${deviceModel} (${r.jobNo||''})${statusChanged?' — '+T('auditStatusChangedTo')+' '+DL(status):''}`);
   }else{
     const createdAt = receivedISO || modalOpenedAt || new Date().toISOString();
     const jobNo = await genJobNo(branchId, createdAt);
-    const rep = findRepeatOf(imei, null, createdAt);
+    const rep = findRepeatOf(imei, null, createdAt, sn);
     r = Object.assign({id:newId, jobNo}, fields, {status, paid:false, createdAt, updatedAt:createdAt, deliveredAt: status===ST.DELIV ? createdAt : null, repeatOf: rep ? (rep.jobNo||rep.id) : '', statusHistory:[{s:status, at:createdAt, by:currentActorName(), note:''}]});
     if(status===CANCELLED_STATUS){ r.cancelReason = (cancelReason||'').trim(); r.cancelledAt = createdAt; }
     state.repairs.push(r);
